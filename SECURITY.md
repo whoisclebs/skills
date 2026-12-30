@@ -15,3 +15,9 @@ Maintainers should review changes to workflows, validation scripts and hooks wit
 Trivy scans the checked-out files for secrets, including Markdown, tests and examples. A synthetic detection check guards against silently skipping Markdown. HIGH and CRITICAL findings from supported dependency and infrastructure scans block CI. This is a filesystem scan, not a scan of past Git history. It does not evaluate the intent of natural-language instructions.
 
 Run `bash scripts/security.sh` with Trivy and OpenSSL installed. The workflow pins the Trivy and actionlint binaries by version and SHA-256. Update each checksum together with its version after reviewing the upstream release. The workflow uses read-only permissions except for the release job on main.
+
+## Branch protection
+
+The [ruleset template](.github/rulesets/main.json) targets the default branch. It requires an up-to-date PR, rebase merging and four checks from GitHub Actions. It blocks force pushes and deletion. No second maintainer is required.
+
+GitHub does not activate rules from a committed JSON file. Check **Settings → Rules → Rulesets** for an active rule before relying on enforcement. To set up a new repository, use **New ruleset → Import a ruleset** and select the template after the first successful CI run. Keep the required check names in sync with CI.
