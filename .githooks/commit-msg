@@ -1,0 +1,2 @@
+#!/bin/sh
+exec python3 scripts/commits.py commit-msg "$1"
