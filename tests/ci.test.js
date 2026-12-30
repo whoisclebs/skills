@@ -3,6 +3,7 @@ import { globSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { parse } from 'yaml';
+import { checkScan } from '../scripts/check-scan.js';
 
 const root = resolve(import.meta.dirname, '..');
 const read = file => readFileSync(resolve(root, file), 'utf8');
@@ -37,4 +38,13 @@ test('the release manifest tracks VERSION and both plugin formats', () => {
   assert.deepEqual(paths.map(path => path.replaceAll('\\', '/')).sort(),
     expected.map(path => path.replaceAll('\\', '/')).sort());
   for (const path of paths) assert.equal(json(path).version, version);
+});
+
+test('Trivy must actually include npm tooling in its vulnerability scan', () => {
+  const manifest = { dependencies: { core: '1' }, devDependencies: { linter: '2' } };
+  const npm = { Target: 'package-lock.json', Type: 'npm', Packages: [{ Name: 'core' }] };
+  assert.throws(() => checkScan({}, manifest), /package-lock.json/);
+  assert.throws(() => checkScan({ Results: [npm] }, manifest), /skipped dependencies: linter/);
+  npm.Packages.push({ Name: 'linter' });
+  assert.equal(checkScan({ Results: [npm] }, manifest), 2);
 });
