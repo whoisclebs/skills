@@ -1,0 +1,21 @@
+{
+  "name": "whoisclebs-skills",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "hooks": "git config --local core.hooksPath .githooks",
+    "catalog:build": "node scripts/catalog.js --write",
+    "catalog:check": "node scripts/catalog.js",
+    "commits": "node scripts/commits.js",
+    "test": "node --test",
+    "check": "npm run catalog:check && npm test"
+  },
+  "devDependencies": {
+    "@commitlint/lint": "21.3.0",
+    "ajv": "8.21.0",
+    "yaml": "2.9.1"
+  }
+}

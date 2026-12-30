@@ -47,10 +47,12 @@ The skill only drafts text. The contributor hooks below are separate.
 
 ## Contribute
 
-After cloning, review the [Git hooks](.githooks) and enable them in your clone.
+Use Node.js 24 and npm for development. Review the [Git hooks](.githooks) before enabling them in your clone.
 
 ```sh
-git config --local core.hooksPath .githooks
+npm ci --ignore-scripts
+npm run hooks
+npm run check
 ```
 
 Read the [contributor guide](CONTRIBUTING.md) for adding skills, regenerating the three indexes, running checks and cutting a release. Review the [security policy](SECURITY.md) before shipping scripts or external integrations.
