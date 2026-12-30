@@ -75,8 +75,6 @@ jobs:
           echo "$RUNNER_TEMP/clients/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Test local discovery and installation
         env:
-          CODEX_HOME: ${{ runner.temp }}/codex-home
-          CLAUDE_CONFIG_DIR: ${{ runner.temp }}/claude-home
           CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1'
           DISABLE_AUTOUPDATER: '1'
           DISABLE_TELEMETRY: '1'
