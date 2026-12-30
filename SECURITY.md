@@ -12,9 +12,9 @@ Maintainers should review changes to workflows, validation scripts and hooks wit
 
 ## Automated checks
 
-Trivy scans the checked-out files for secrets, including Markdown, tests and examples. A synthetic detection check guards against silently skipping Markdown. HIGH and CRITICAL findings from supported dependency and infrastructure scans block CI. This is a filesystem scan, not a scan of past Git history. It does not evaluate the intent of natural-language instructions.
+Trivy scans the checked-out files for secrets, including Markdown, tests and examples. A synthetic detection check guards against silently skipping Markdown. HIGH and CRITICAL findings from supported dependency and infrastructure scans block CI. The scan includes npm development dependencies and fails if the report omits a direct dependency. This is a filesystem scan, not a scan of past Git history. It does not evaluate the intent of natural-language instructions.
 
-Run `bash scripts/security.sh` with Trivy and OpenSSL installed. The workflow pins the Trivy and actionlint binaries by version and SHA-256. Update each checksum together with its version after reviewing the upstream release. The workflow uses read-only permissions except for the release job on main.
+Run `bash scripts/security.sh` with Node.js, Trivy and OpenSSL installed. The workflow pins the Trivy and actionlint binaries by version and SHA-256. Update each checksum together with its version after reviewing the upstream release. The workflow uses read-only permissions except for the release job on main.
 
 ## Branch protection
 

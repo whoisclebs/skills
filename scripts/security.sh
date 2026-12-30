@@ -14,7 +14,10 @@ if [[ "$status" != 42 ]]; then
   exit 1
 fi
 
-trivy fs --scanners secret --secret-config trivy-secret.yaml \
-  --skip-dirs .git --exit-code 1 --no-progress .
-trivy fs --scanners vuln,misconfig --severity HIGH,CRITICAL \
-  --skip-dirs .git --exit-code 1 --no-progress .
+# Inspect the lockfile, including the tools used by hooks and CI.
+scope=(--skip-dirs .git --skip-dirs node_modules --include-dev-deps --no-progress)
+trivy fs "${scope[@]}" --scanners secret --secret-config trivy-secret.yaml --exit-code 1 .
+trivy fs "${scope[@]}" --scanners vuln,misconfig --severity HIGH,CRITICAL \
+  --format json --list-all-pkgs --output "$probe/report.json" .
+trivy convert --format table --exit-code 1 "$probe/report.json"
+node scripts/check-scan.js "$probe/report.json"
