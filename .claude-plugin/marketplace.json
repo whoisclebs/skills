@@ -1,0 +1,13 @@
+{
+  "name": "whoisclebs-skills",
+  "owner": {
+    "name": "whoisclebs"
+  },
+  "plugins": [
+    {
+      "name": "git-workflow",
+      "source": "./plugins/git-workflow",
+      "description": "Draft Conventional Commit messages from staged Git changes."
+    }
+  ]
+}
