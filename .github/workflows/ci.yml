@@ -21,7 +21,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Lint workflows
         working-directory: ${{ runner.temp }}
         run: |
@@ -30,13 +34,9 @@ jobs:
           tar -xzf lint.tgz actionlint
           cd "$GITHUB_WORKSPACE"
           "$RUNNER_TEMP/actionlint"
-      - name: Check catalog, version and tests
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      - name: Check catalog and run tests
         run: |
-          python3 -m pip install --disable-pip-version-check -r requirements.txt
-          python3 scripts/catalog.py --base "$BASE"
-          python3 -m unittest discover -s tests -v
+          npm run check
           git diff --exit-code
 
   commits:
@@ -48,6 +48,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Check PR title and each incoming commit
         env:
           TITLE: ${{ github.event.pull_request.title }}
@@ -55,9 +60,9 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
-            python3 scripts/commits.py title "$TITLE"
+            node scripts/commits.js title "$TITLE"
           fi
-          python3 scripts/commits.py range "${BASE:-0000000000000000000000000000000000000000}" "$HEAD"
+          node scripts/commits.js range "${BASE:-0000000000000000000000000000000000000000}" "$HEAD"
 
   compatibility:
     name: Marketplace CLIs
@@ -67,6 +72,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
       - name: Install pinned clients outside the checkout
         working-directory: ${{ runner.temp }}
         run: |
@@ -99,7 +108,7 @@ jobs:
         run: bash scripts/security.sh
 
   release:
-    name: GitHub Release
+    name: Release Please
     needs: [verify, commits, compatibility, trivy]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
@@ -107,21 +116,10 @@ jobs:
     concurrency: publish-marketplace
     permissions:
       contents: write
+      pull-requests: write
+      issues: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
-          persist-credentials: false
-          fetch-depth: 0
-      - name: Publish a new catalog version with generated notes
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tag="v$(cat VERSION)"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "$tag is already published"
-          elif git show-ref --verify --quiet "refs/tags/$tag"; then
-            echo "Existing tag without a release. Verify its target before publishing." >&2
-            exit 1
-          else
-            gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --generate-notes
-          fi
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
