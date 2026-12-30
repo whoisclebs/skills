@@ -18,6 +18,10 @@ fi
 scope=(--skip-dirs .git --skip-dirs node_modules --include-dev-deps --no-progress)
 trivy fs "${scope[@]}" --scanners secret --secret-config trivy-secret.yaml --exit-code 1 .
 trivy fs "${scope[@]}" --scanners vuln,misconfig --severity HIGH,CRITICAL \
-  --format json --list-all-pkgs --output "$probe/report.json" .
-trivy convert --format table --exit-code 1 "$probe/report.json"
+  --exit-code 1 --format json --list-all-pkgs --output "$probe/report.json" . || {
+    if [[ -s "$probe/report.json" ]]; then
+      trivy convert --format table "$probe/report.json"
+    fi
+    exit 1
+  }
 node scripts/check-scan.js "$probe/report.json"
