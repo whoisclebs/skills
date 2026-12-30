@@ -40,7 +40,11 @@ def check_skill(folder):
 
 def generate(root, version):
     codex = {"name": NAME, "interface": {"displayName": "whoisclebs Skills"}, "plugins": []}
-    claude = {"name": NAME, "owner": {"name": "whoisclebs"}, "plugins": []}
+    claude = {
+        "name": NAME, "owner": {"name": "whoisclebs"},
+        "metadata": {"description": "Portable agent skills for everyday software development."},
+        "plugins": [],
+    }
     vercel = {"$schema": "https://skills.sh/schemas/skills.sh.schema.json", "paths": []}
     files = {
         root / ".agents/plugins/marketplace.json": codex,

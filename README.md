@@ -1,0 +1,56 @@
+# whoisclebs skills
+
+[![CI](https://github.com/whoisclebs/skills/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/whoisclebs/skills/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/whoisclebs/skills)](https://github.com/whoisclebs/skills/releases/latest)
+
+Install a plugin in **Claude Code** or **Codex**, or pick individual skills with the **Vercel Skills CLI**. Each client reads the same instructions.
+
+| Skill | What it does | Plugin |
+| --- | --- | --- |
+| [draft-commit](plugins/git-workflow/skills/draft-commit/SKILL.md) | Turns a staged diff into a Conventional Commit message and suggests a split for unrelated changes. | [git-workflow](plugins/git-workflow) |
+
+## Install
+
+Choose one route per agent to avoid loading the same skill twice. These commands install directly from this repository.
+
+### Claude Code
+
+```sh
+claude plugin marketplace add whoisclebs/skills
+claude plugin install git-workflow@whoisclebs-skills
+```
+
+### Codex
+
+```sh
+codex plugin marketplace add whoisclebs/skills
+codex plugin add git-workflow@whoisclebs-skills
+```
+
+### Vercel Skills CLI
+
+```sh
+npx skills add whoisclebs/skills --list
+npx skills add whoisclebs/skills --skill draft-commit
+```
+
+To pin the initial release, use `whoisclebs/skills@v0.1.0` as the source in the Skills CLI.
+
+## Try it
+
+Stage a change, then ask your agent for a message.
+
+> Draft a Conventional Commit from the staged changes. Suggest a split if the diff mixes unrelated work.
+
+For a retry bug, a response might be `fix(retry): prevent duplicate delivery after a timeout`.
+The skill only drafts text. The contributor hooks below are separate.
+
+## Contribute
+
+After cloning, review the [Git hooks](.githooks) and enable them in your clone.
+
+```sh
+git config --local core.hooksPath .githooks
+```
+
+Read the [contributor guide](CONTRIBUTING.md) for adding skills, regenerating the three indexes, running checks and cutting a release. Review the [security policy](SECURITY.md) before shipping scripts or external integrations.

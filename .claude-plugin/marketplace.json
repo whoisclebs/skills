@@ -3,6 +3,9 @@
   "owner": {
     "name": "whoisclebs"
   },
+  "metadata": {
+    "description": "Portable agent skills for everyday software development."
+  },
   "plugins": [
     {
       "name": "git-workflow",
