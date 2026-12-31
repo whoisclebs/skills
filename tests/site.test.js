@@ -53,3 +53,8 @@ test('the pages declare their language, canonical address and translation', () =
   assert.ok(pages.en.includes('<html lang="en">') && pages.en.includes(`rel="canonical" href="${ORIGIN}/en/"`));
   for (const html of Object.values(pages)) assert.equal(html.match(/hreflang="(pt-BR|en|x-default)" href="https/g).length, 3);
 });
+
+test('the logo reads whoisclebs / skills and leads to the start of this site', () => {
+  assert.ok(pages.pt.includes('<a class="brand" href="/" aria-label="whoisclebs / skills">'));
+  assert.ok(pages.en.includes('<a class="brand" href="/en/" aria-label="whoisclebs / skills">'));
+});

@@ -145,7 +145,7 @@ ${head}<script src="${jsFile}" defer></script>
 <a class="skip" href="#content">${t.skip}</a>
 <header class="top">
 <div class="page top__inner">
-<a class="brand" href="${t.links[0][1]}" aria-label="whoisclebs">${wordmark}</a>
+<a class="brand" href="${t.path}" aria-label="whoisclebs / skills">${wordmark}</a>
 <nav class="top__nav" aria-label="${t.nav}">${nav()}</nav>
 <div class="tools">
 <ul class="lang" aria-label="${t.language}">${languages.map(([code, name, href]) => `<li><a href="${href}" hreflang="${strings[code].lang}" lang="${strings[code].lang}" aria-label="${name}"${strings[code] === t ? ' aria-current="true"' : ''}>${code.toUpperCase()}</a></li>`).join('')}</ul>

@@ -24,7 +24,7 @@
   --hover: #b02e19;
   --focus: #3084c2;
   --mark: var(--black);
-  --mark-dot: var(--orange);
+  --mark-slash: var(--orange);
   --shadow: 2px 3px 0 var(--ink);
   --sans: 'Figtree', 'Figtree Fallback', system-ui, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
@@ -45,7 +45,7 @@
   --hover: var(--gold);
   --focus: #9cbdf7;
   --mark: var(--cream);
-  --mark-dot: var(--gold);
+  --mark-slash: var(--gold);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -80,7 +80,7 @@ main:focus { outline: 0; }
 /* Header */
 .top { border-block-end: 1px solid var(--rule); }
 .top__inner { display: flex; align-items: center; justify-content: space-between; gap: 1.2rem; min-height: 5.4rem; }
-.brand { flex: none; width: clamp(10.8rem, 13.4vw, 12.3rem); padding-block: 0.4rem; }
+.brand { flex: none; width: clamp(12rem, 16vw, 14.8rem); padding-block: 0.4rem; }
 .wordmark { width: 100%; }
 .nav { display: flex; flex-wrap: wrap; gap: 0 clamp(1.1rem, 2.25vw, 2.4rem); font-size: 1.04rem; font-weight: 690; letter-spacing: -0.015em; }
 .nav a { position: relative; display: inline-flex; align-items: center; min-height: 44px; }
@@ -197,7 +197,7 @@ h1 { font-size: clamp(4.2rem, 10.5vw, 9.4rem); line-height: 0.95; letter-spacing
 @media (max-width: 760px) {
   :root { --gutter: 5.25vw; }
   .top__inner { min-height: 4.4rem; gap: 0.6rem; }
-  .brand { width: clamp(7.6rem, 36vw, 10rem); }
+  .brand { width: min(46vw, 12rem); }
   .tools { gap: 0; }
   .lang a { min-width: 2.2rem; }
   .lang li:has([aria-current]) { display: none; }
