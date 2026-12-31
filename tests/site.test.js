@@ -1,40 +1,47 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { after, test } from 'node:test';
-import { build, ORIGIN, routes, skills } from '../site/build.js';
+import { build, findSkills, ORIGIN, routes } from '../site/build.js';
 
-const out = build(mkdtempSync(join(tmpdir(), 'skills-site-')));
-after(() => rmSync(out, { recursive: true, force: true }));
-const read = (file) => readFileSync(join(out, file), 'utf8');
+const root = resolve(import.meta.dirname, '..');
+const temp = mkdtempSync(join(tmpdir(), 'skills-site-'));
+after(() => rmSync(temp, { recursive: true, force: true }));
+const out = build(join(temp, 'site'));
+const read = (file, from = out) => readFileSync(join(from, file), 'utf8');
 const pages = { pt: read('index.html'), en: read('en/index.html') };
+const listed = (html) => [...html.matchAll(/<details class="skill" id="([^"]+)">/g)].map(([, name]) => name);
+const files = globSync('plugins/*/skills/*/SKILL.md', { cwd: root });
 
-test('the site lists every skill of this repository', () => {
-  const plugins = new URL('../plugins/', import.meta.url);
-  for (const plugin of readdirSync(plugins)) {
-    for (const name of readdirSync(new URL(`${plugin}/skills/`, plugins))) {
-      const listed = skills.find((skill) => skill.name === name);
-      assert.ok(listed, `${name} is missing from site/skills.json`);
-      assert.equal(listed.plugin, `${plugin}@whoisclebs-skills`);
-      assert.ok(listed.url.endsWith(`/plugins/${plugin}/skills/${name}/SKILL.md`));
-    }
-  }
+test('the site lists the skills of this repository and no others', () => {
+  const names = files.map((file) => file.split(/[\\/]/).at(-2)).sort();
+  assert.ok(names.length);
+  for (const html of Object.values(pages)) assert.deepEqual(listed(html).sort(), names);
 });
 
-test('each skill has its text, its address and its three commands in both languages', () => {
-  for (const [lang, html] of Object.entries(pages)) {
-    for (const skill of skills) {
-      assert.ok(html.includes(`<details class="skill" id="${skill.name}">`));
-      for (const key of ['description', 'details']) assert.ok(skill[lang][key], `${skill.name} has no ${key} in ${lang}`);
-      for (const route of routes(skill)) assert.ok(html.includes(route.command));
-    }
+test('a new SKILL.md appears without touching the site', () => {
+  const plugins = join(temp, 'plugins');
+  for (const [plugin, name] of [['sql', 'review-migrations'], ['sql', 'explain-query'], ['docs', 'write-changelog'], ['docs', 'fix-links']]) {
+    mkdirSync(join(plugins, plugin, 'skills', name), { recursive: true });
+    writeFileSync(join(plugins, plugin, 'skills', name, 'SKILL.md'), `---\nname: ${name}\ndescription: Text of ${name} & more.\n---\n\nDo it.\n`);
   }
+  const skills = findSkills(plugins, { 'fix-links': { pt: { description: 'Conserta links.' } } });
+  const other = build(join(temp, 'other'), skills);
+  const html = read('index.html', other);
+  assert.deepEqual(listed(html), ['fix-links', 'write-changelog', 'explain-query', 'review-migrations']);
+  assert.ok(html.includes('Conserta links.'));
+  assert.ok(html.includes('<span class="skill__line" lang="en">Text of explain-query &amp; more.</span>'));
+  assert.ok(html.includes('claude plugin install sql@whoisclebs-skills'));
+  assert.ok(html.includes('type="search"') && html.includes('data-topic-filter="docs"'));
 });
 
-test('the commands for this repository match the README', () => {
-  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
-  for (const route of routes(skills.find((skill) => skill.name === 'draft-commit'))) assert.ok(readme.includes(route.command));
+test('the commands match the README', () => {
+  const readme = readFileSync(join(root, 'README.md'), 'utf8');
+  for (const route of routes({ name: 'draft-commit', plugin: 'git-workflow' })) {
+    assert.ok(readme.includes(route.command));
+    for (const html of Object.values(pages)) assert.ok(html.includes(route.command));
+  }
 });
 
 test('every local file and anchor a page points to exists', () => {

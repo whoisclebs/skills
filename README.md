@@ -47,7 +47,7 @@ The skill only drafts text. The contributor hooks below are separate.
 
 ## Website
 
-[skills.whoisclebs.com](https://skills.whoisclebs.com) lists the skills in Portuguese and English. It is a static page built by [`site/build.js`](site/build.js), with no framework. Its content lives in [`site/skills.json`](site/skills.json): add an entry there when you add a skill, or the tests fail.
+[skills.whoisclebs.com](https://skills.whoisclebs.com) lists the skills in Portuguese and English. It is a static page built by [`site/build.js`](site/build.js), with no framework. The skills come from [`plugins`](plugins), so a new `SKILL.md` appears on its own. To show a shorter text or a Portuguese one, add it to [`site/texts.json`](site/texts.json); without it, the page uses the description in `SKILL.md`.
 
 ```sh
 node site/build.js

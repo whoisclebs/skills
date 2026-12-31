@@ -138,7 +138,7 @@ h1 { font-size: clamp(4.2rem, 10.5vw, 9.4rem); line-height: 0.95; letter-spacing
 .skill[open] .skill__caret { rotate: 180deg; }
 .skill__body { padding: 0 1.5rem 1.6rem 5.85rem; }
 .skill__body > p { max-width: 66ch; color: var(--body); font-size: 1.08rem; line-height: 1.6; }
-.tags { display: flex; flex-wrap: wrap; gap: 0.3rem 1.1rem; margin-block-start: 0.8rem; color: var(--soft); font-family: var(--mono); font-size: 0.875rem; }
+.skill__body > .plugin { margin-block-start: 0.7rem; color: var(--soft); font-family: var(--mono); font-size: 0.875rem; }
 .skill h4 { margin-block: 1.6rem 0.7rem; font-size: 1.18rem; letter-spacing: -0.02em; }
 .choices { margin: 0 0 0.8rem -0.3rem; }
 .command { display: flex; align-items: center; gap: 0.6rem; border-radius: 0.9rem; background: var(--black); color: var(--cream); }
