@@ -1,0 +1,13 @@
+{
+  // skills.whoisclebs.com: static files only, no Worker code.
+  "name": "whoisclebs-skills",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "force-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "skills.whoisclebs.com", "custom_domain": true }]
+}

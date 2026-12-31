@@ -45,6 +45,17 @@ Stage a change, then ask your agent for a message.
 For a retry bug, a response might be `fix(retry): prevent duplicate delivery after a timeout`.
 The skill only drafts text. The contributor hooks below are separate.
 
+## Website
+
+[skills.whoisclebs.com](https://skills.whoisclebs.com) lists the skills in Portuguese and English. It is a static page built by [`site/build.js`](site/build.js), with no framework. Its content lives in [`site/skills.json`](site/skills.json): add an entry there when you add a skill, or the tests fail.
+
+```sh
+node site/build.js
+npx wrangler@4 dev --config site/wrangler.jsonc
+```
+
+Cloudflare Workers Builds publishes it on each push to `main`.
+
 ## Contribute
 
 Use Node.js 24 and npm for development. Review the [Git hooks](.githooks) before enabling them in your clone.
