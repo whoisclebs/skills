@@ -1,13 +1,15 @@
 /**
  * Builds skills.whoisclebs.com into `site/dist`: one page per language, a 404 page, the sitemap and the headers.
- * No dependencies and no framework. The content is `site/skills.json`; everything in `site/public` is copied as is.
+ * The skills are read from `plugins/`, so a new SKILL.md shows up without touching the site. `site/texts.json` can
+ * give a skill a shorter text and a Portuguese one; without it, the page uses the description in SKILL.md.
  *
  * Usage: node site/build.js [output folder]
  */
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parse as parseYaml } from 'yaml';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const read = (file) => readFileSync(join(here, file), 'utf8');
@@ -16,14 +18,35 @@ export const ORIGIN = 'https://skills.whoisclebs.com';
 const MAIN = 'https://whoisclebs.com';
 const EMAIL = 'hello@whoisclebs.com';
 
-export const skills = JSON.parse(read('skills.json'));
+const REPOSITORY = 'whoisclebs/skills';
+const MARKETPLACE = 'whoisclebs-skills';
+/** Below this many skills, a search box is only in the way. */
+const SEARCH_FROM = 4;
+
+/** Every skill in a `plugins` folder, sorted by plugin and name. `scripts/catalog.js` validates these files. */
+export function findSkills(plugins, texts = {}) {
+  return readdirSync(plugins).sort().flatMap((plugin) =>
+    readdirSync(join(plugins, plugin, 'skills')).sort().map((folder) => {
+      const source = readFileSync(join(plugins, plugin, 'skills', folder, 'SKILL.md'), 'utf8').replaceAll('\r\n', '\n');
+      const { name, description } = parseYaml(/^---\n([\s\S]*?)\n---\n/.exec(source)[1]);
+      const original = { description, original: true };
+      return {
+        name,
+        plugin,
+        url: `https://github.com/${REPOSITORY}/blob/main/plugins/${plugin}/skills/${folder}/SKILL.md`,
+        pt: texts[name]?.pt ?? original,
+        en: texts[name]?.en ?? original,
+      };
+    }),
+  );
+}
 
 /** The three ways to install a skill. The plugin routes install the whole plugin, not only this skill. */
-export function routes({ name, source, plugin }) {
+export function routes({ name, plugin }) {
   return [
-    { client: 'Skills CLI', command: `npx skills add ${source} --skill ${name}` },
-    { client: 'Claude Code', plugin, command: `claude plugin marketplace add ${source}\nclaude plugin install ${plugin}` },
-    { client: 'Codex', plugin, command: `codex plugin marketplace add ${source}\ncodex plugin add ${plugin}` },
+    { client: 'Skills CLI', command: `npx skills add ${REPOSITORY} --skill ${name}` },
+    { client: 'Claude Code', plugin, command: `claude plugin marketplace add ${REPOSITORY}\nclaude plugin install ${plugin}@${MARKETPLACE}` },
+    { client: 'Codex', plugin, command: `codex plugin marketplace add ${REPOSITORY}\ncodex plugin add ${plugin}@${MARKETPLACE}` },
   ];
 }
 
@@ -44,7 +67,7 @@ const strings = {
     art: 'O Curioso testa um encaixe no cubo azul ao lado da caixa de ferramentas.',
     list: 'Todas as skills',
     search: 'Buscar skill',
-    filter: 'Filtrar por assunto',
+    filter: 'Filtrar por plugin',
     all: 'Tudo',
     empty: 'Nenhuma skill com esse termo.',
     clear: 'Limpar busca',
@@ -76,7 +99,7 @@ const strings = {
     art: 'O Curioso tries a piece in the blue cube next to the toolbox.',
     list: 'All skills',
     search: 'Search skills',
-    filter: 'Filter by topic',
+    filter: 'Filter by plugin',
     all: 'All',
     empty: 'No skill matches that.',
     clear: 'Clear search',
@@ -107,7 +130,7 @@ const paths = {
   copy: '<path d="M11 8h7a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3ZM4 15a2 2 0 0 1-1-2V5q0-2 2-2h8a2 2 0 0 1 2 1"/>',
   check: '<path d="m4 12 5 5L20 6"/>',
   branch: '<path d="M3 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0M15 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0M6 3v12c1-4 12 0 12-6"/>',
-  game: '<path d="M8 6h8c3 0 4 1.6 5 6l1 5c.2 2-2 3-3.5 1.5L16 16H8l-2.5 2.5C4 20 1.8 19 2 17l1-5c1-4.4 2-6 5-6ZM6 11h4m-2-2v4m7-1h.3m2.2-2h.3"/>',
+  terminal: '<path d="m4 6 6 6-6 6m8 0h8"/>',
   file: '<path d="M6 2.5h8l5 5V21.5H6ZM14 2.5v5h5M9 13h7M9 17h5"/>',
 };
 const icon = (name) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`;
@@ -175,19 +198,19 @@ ${main}
 }
 
 function skillCard(skill, t, copy) {
-  const [topic] = copy.tags;
-  return `<li data-item data-topic="${esc(topic)}">
+  // A description that comes straight from SKILL.md is in English, whatever the page language is.
+  const lang = copy.original && t !== strings.en ? ' lang="en"' : '';
+  return `<li data-item data-topic="${esc(skill.plugin)}">
 <details class="skill" id="${skill.name}">
-<summary><span class="skill__icon">${icon(skill.source === 'whoisclebs/skills' ? 'branch' : 'game')}</span><h3>${skill.name}</h3><span class="skill__line">${esc(copy.description)}</span><span class="skill__caret">${icon('down')}</span></summary>
+<summary><span class="skill__icon">${icon(skill.plugin === 'git-workflow' ? 'branch' : 'terminal')}</span><h3>${skill.name}</h3><span class="skill__line"${lang}>${esc(copy.description)}</span><span class="skill__caret">${icon('down')}</span></summary>
 <div class="skill__body">
-<p>${esc(copy.details)}</p>
-<ul class="tags">${copy.tags.map((tag) => `<li>${esc(tag)}</li>`).join('')}</ul>
+${copy.details ? `<p>${esc(copy.details)}</p>\n` : ''}<p class="plugin">plugin ${skill.plugin}</p>
 <h4>${t.install}</h4>
 <div class="choices js" role="group" aria-label="${t.client}">${routes(skill).map((route, index) => `<button type="button" class="chip" data-client="${route.client}" aria-pressed="${index === 0}">${route.client}</button>`).join('')}</div>
 ${routes(skill).map((route, index) => `<div class="route" data-route="${route.client}"${index === 0 ? ' data-on' : ''}>
 <p class="route__client">${route.client}</p>
 <div class="command"><pre tabindex="0"><code>${esc(route.command)}</code></pre><button type="button" class="round js" data-copy aria-label="${t.copy}">${icon('copy')}${icon('check')}</button></div>
-<p class="hint">${route.plugin ? t.whole(route.plugin.split('@')[0]) : t.one}</p>
+<p class="hint">${route.plugin ? t.whole(route.plugin) : t.one}</p>
 </div>`).join('\n')}
 <a class="more" href="${skill.url}">${icon('file')}${t.read}<span class="hidden">: ${skill.name}</span></a>
 </div>
@@ -195,9 +218,20 @@ ${routes(skill).map((route, index) => `<div class="route" data-route="${route.cl
 </li>`;
 }
 
-function home(key) {
+function searchBar(skills, t) {
+  if (skills.length < SEARCH_FROM) return '';
+  const topics = [...new Set(skills.map((skill) => skill.plugin))];
+  const chips = topics.length > 1 ? `
+<div class="topics" role="group" aria-label="${t.filter}">${['', ...topics].map((topic) => `<button type="button" class="chip" data-topic-filter="${esc(topic)}" aria-pressed="${!topic}">${esc(topic || t.all)}</button>`).join('')}</div>` : '';
+  return `<div class="filter js">
+<label class="search">${icon('search')}<input type="search" placeholder="${t.search}" aria-label="${t.search}" autocomplete="off"></label>${chips}
+</div>
+<div class="empty" role="status"><p hidden>${t.empty} <button type="button" class="button" data-reset>${t.clear}</button></p></div>
+`;
+}
+
+function home(key, skills) {
   const t = strings[key];
-  const topics = [...new Set(skills.map((skill) => skill[key].tags[0]))];
   const list = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
@@ -233,12 +267,7 @@ function home(key) {
 </section>
 <section class="page catalog" aria-labelledby="list-title">
 <h2 id="list-title" class="hidden">${t.list}</h2>
-<div class="filter js">
-<label class="search">${icon('search')}<input type="search" placeholder="${t.search}" aria-label="${t.search}" autocomplete="off"></label>
-<div class="topics" role="group" aria-label="${t.filter}">${['', ...topics].map((topic) => `<button type="button" class="chip" data-topic-filter="${esc(topic)}" aria-pressed="${!topic}">${esc(topic || t.all)}</button>`).join('')}</div>
-</div>
-<div class="empty" role="status"><p hidden>${t.empty} <button type="button" class="button" data-reset>${t.clear}</button></p></div>
-<ul class="skills">
+${searchBar(skills, t)}<ul class="skills">
 ${skills.map((skill) => skillCard(skill, t, skill[key])).join('\n')}
 </ul>
 </section>
@@ -275,7 +304,7 @@ function headers() {
 `;
 }
 
-export function build(out = join(here, 'dist')) {
+export function build(out = join(here, 'dist'), skills = findSkills(join(here, '../plugins'), JSON.parse(read('texts.json')))) {
   rmSync(out, { recursive: true, force: true });
   const write = (file, text) => {
     mkdirSync(dirname(join(out, file)), { recursive: true });
@@ -284,8 +313,8 @@ export function build(out = join(here, 'dist')) {
   cpSync(join(here, 'public'), out, { recursive: true });
   write(cssFile, styles);
   write(jsFile, script);
-  write('index.html', home('pt'));
-  write('en/index.html', home('en'));
+  write('index.html', home('pt', skills));
+  write('en/index.html', home('en', skills));
   write('404.html', notFound('pt'));
   write('en/404.html', notFound('en'));
   write('_headers', headers());
@@ -306,6 +335,5 @@ ${skills.map((skill) => `- [${skill.name}](${skill.url.replace('github.com', 'ra
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const target = process.argv[2] ? resolve(process.argv[2]) : undefined;
-  console.log(`Built ${skills.length} skills in ${build(target)}`);
+  console.log(`Built ${build(process.argv[2] && resolve(process.argv[2]))}`);
 }

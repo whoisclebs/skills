@@ -1,0 +1,12 @@
+{
+  "draft-commit": {
+    "pt": {
+      "description": "Escreve uma mensagem de commit a partir das mudanças em stage.",
+      "details": "O agente lê o diff preparado, sugere uma mensagem no padrão Conventional Commits e avisa quando vale dividir a alteração em mais de um commit. Os arquivos e o histórico ficam intactos."
+    },
+    "en": {
+      "description": "Drafts a commit message from your staged changes.",
+      "details": "The agent reads the staged diff, drafts a message in the Conventional Commits format and suggests when to split the changes across multiple commits. Your files and Git history stay untouched."
+    }
+  }
+}

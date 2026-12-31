@@ -63,7 +63,9 @@ if (field) {
     apply();
     field.focus();
   });
+}
 
+if (document.querySelector('.skill')) {
   // The client chosen in one skill is kept in the others.
   for (const button of all('[data-client]')) {
     button.addEventListener('click', () => {
