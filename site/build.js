@@ -1,0 +1,311 @@
+/**
+ * Builds skills.whoisclebs.com into `site/dist`: one page per language, a 404 page, the sitemap and the headers.
+ * No dependencies and no framework. The content is `site/skills.json`; everything in `site/public` is copied as is.
+ *
+ * Usage: node site/build.js [output folder]
+ */
+import { createHash } from 'node:crypto';
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const read = (file) => readFileSync(join(here, file), 'utf8');
+
+export const ORIGIN = 'https://skills.whoisclebs.com';
+const MAIN = 'https://whoisclebs.com';
+const EMAIL = 'hello@whoisclebs.com';
+
+export const skills = JSON.parse(read('skills.json'));
+
+/** The three ways to install a skill. The plugin routes install the whole plugin, not only this skill. */
+export function routes({ name, source, plugin }) {
+  return [
+    { client: 'Skills CLI', command: `npx skills add ${source} --skill ${name}` },
+    { client: 'Claude Code', plugin, command: `claude plugin marketplace add ${source}\nclaude plugin install ${plugin}` },
+    { client: 'Codex', plugin, command: `codex plugin marketplace add ${source}\ncodex plugin add ${plugin}` },
+  ];
+}
+
+const strings = {
+  pt: {
+    lang: 'pt-BR',
+    path: '/',
+    title: 'Skills para agentes de código | whoisclebs',
+    description: 'Instruções que escrevi para agentes de código. Escolha uma skill para ver o que ela faz e como instalar.',
+    skip: 'Pular para o conteúdo',
+    nav: 'Principal',
+    menu: 'Abrir menu',
+    close: 'Fechar',
+    language: 'Idioma',
+    dark: 'Tema escuro',
+    contact: 'Contato',
+    links: [['Home', `${MAIN}/`], ['Sobre', `${MAIN}/sobre/`], ['Blog', `${MAIN}/escrita/`], ['Skills', '/'], ['Projetos', `${MAIN}/projetos/`], ['Git', 'https://github.com/whoisclebs?tab=repositories']],
+    art: 'O Curioso testa um encaixe no cubo azul ao lado da caixa de ferramentas.',
+    list: 'Todas as skills',
+    search: 'Buscar skill',
+    filter: 'Filtrar por assunto',
+    all: 'Tudo',
+    empty: 'Nenhuma skill com esse termo.',
+    clear: 'Limpar busca',
+    install: 'Instalação',
+    client: 'Onde instalar',
+    one: 'Instala só esta skill.',
+    whole: (plugin) => `Instala o plugin ${plugin} completo.`,
+    copy: 'Copiar comando',
+    copied: 'Copiado!',
+    failed: 'Não consegui copiar. Selecione o texto e copie à mão.',
+    read: 'Ler o SKILL.md',
+    footer: 'O código das skills está aberto no GitHub.',
+    made: 'Clebson A. Fonseca. Escrevo de João Pessoa, PB.',
+    lost: { title: 'Página não encontrada', text: 'Não tem nada neste endereço. As skills estão todas na página inicial.', back: 'Ver as skills' },
+  },
+  en: {
+    lang: 'en',
+    path: '/en/',
+    title: 'Skills for coding agents | whoisclebs',
+    description: 'Instructions I wrote for coding agents. Pick a skill to see what it does and how to install it.',
+    skip: 'Skip to content',
+    nav: 'Primary',
+    menu: 'Open menu',
+    close: 'Close',
+    language: 'Language',
+    dark: 'Dark theme',
+    contact: 'Contact',
+    links: [['Home', `${MAIN}/en/`], ['About', `${MAIN}/en/about/`], ['Blog', `${MAIN}/en/writing/`], ['Skills', '/en/'], ['Projects', `${MAIN}/en/projects/`], ['Git', 'https://github.com/whoisclebs?tab=repositories']],
+    art: 'O Curioso tries a piece in the blue cube next to the toolbox.',
+    list: 'All skills',
+    search: 'Search skills',
+    filter: 'Filter by topic',
+    all: 'All',
+    empty: 'No skill matches that.',
+    clear: 'Clear search',
+    install: 'Install',
+    client: 'Where to install',
+    one: 'Installs only this skill.',
+    whole: (plugin) => `Installs the whole ${plugin} plugin.`,
+    copy: 'Copy command',
+    copied: 'Copied!',
+    failed: "Couldn't copy. Select the text and copy it by hand.",
+    read: 'Read SKILL.md',
+    footer: 'The source of every skill is open on GitHub.',
+    made: 'Clebson A. Fonseca. Writing from João Pessoa, Brazil.',
+    lost: { title: 'Page not found', text: 'There is nothing at this address. Every skill is on the home page.', back: 'See the skills' },
+  },
+};
+
+const esc = (text) => String(text).replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
+
+const paths = {
+  moon: '<path d="M20.8 14a9.2 9.2 0 0 1-11-11 9.3 9.3 0 1 0 11 11Z"/>',
+  sun: '<path d="M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  mail: '<path d="M5 4.5h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3ZM3 6l8 6q1 .7 2 0l8-6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  close: '<path d="m5 5 14 14M19 5 5 19"/>',
+  menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
+  search: '<path d="M3 10.5a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0-15 0M16 16l5 5"/>',
+  copy: '<path d="M11 8h7a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3ZM4 15a2 2 0 0 1-1-2V5q0-2 2-2h8a2 2 0 0 1 2 1"/>',
+  check: '<path d="m4 12 5 5L20 6"/>',
+  branch: '<path d="M3 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0M15 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0M6 3v12c1-4 12 0 12-6"/>',
+  game: '<path d="M8 6h8c3 0 4 1.6 5 6l1 5c.2 2-2 3-3.5 1.5L16 16H8l-2.5 2.5C4 20 1.8 19 2 17l1-5c1-4.4 2-6 5-6ZM6 11h4m-2-2v4m7-1h.3m2.2-2h.3"/>',
+  file: '<path d="M6 2.5h8l5 5V21.5H6ZM14 2.5v5h5M9 13h7M9 17h5"/>',
+};
+const icon = (name) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`;
+
+/** Saved theme, applied before the first paint. Its hash goes into the Content-Security-Policy. */
+const themeScript = "try{if(localStorage.getItem('whoisclebs.theme')==='dark')document.documentElement.dataset.theme='dark'}catch{}";
+const wordmark = read('wordmark.svg').trim();
+const styles = read('style.css');
+const script = read('app.js');
+/** Short content hash in the file name, so the assets can be cached for a year. */
+const stamp = (text) => createHash('sha256').update(text).digest('hex').slice(0, 10);
+const cssFile = `/assets/style.${stamp(styles)}.css`;
+const jsFile = `/assets/app.${stamp(script)}.js`;
+
+function shell(t, { title, description, head = '', main, current = true }) {
+  const nav = (big) => `<ul class="nav${big ? ' nav--big' : ''}">${t.links.map(([label, href]) => `<li><a href="${href}"${current && href === t.path ? ' aria-current="page"' : ''}>${label}</a></li>`).join('')}</ul>`;
+  const languages = [['pt', 'Português', '/'], ['en', 'English', '/en/']];
+  return `<!doctype html>
+<html lang="${t.lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<meta name="theme-color" content="#fff9ed">
+<script>${themeScript}</script>
+<link rel="preload" href="/fonts/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${cssFile}">
+<link rel="icon" href="/brand/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/brand/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+${head}<script src="${jsFile}" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">${t.skip}</a>
+<header class="top">
+<div class="page top__inner">
+<a class="brand" href="${t.links[0][1]}" aria-label="whoisclebs">${wordmark}</a>
+<nav class="top__nav" aria-label="${t.nav}">${nav()}</nav>
+<div class="tools">
+<ul class="lang" aria-label="${t.language}">${languages.map(([code, name, href]) => `<li><a href="${href}" hreflang="${strings[code].lang}" lang="${strings[code].lang}" aria-label="${name}"${strings[code] === t ? ' aria-current="true"' : ''}>${code.toUpperCase()}</a></li>`).join('')}</ul>
+<button type="button" class="round js" data-theme-toggle aria-label="${t.dark}" aria-pressed="false">${icon('moon')}${icon('sun')}</button>
+<a class="button button--ink top__contact" href="mailto:${EMAIL}">${icon('mail')}<span>${t.contact}</span></a>
+<button type="button" class="round js top__menu" data-menu-open aria-haspopup="dialog" aria-label="${t.menu}">${icon('menu')}</button>
+</div>
+</div>
+</header>
+<main id="content" tabindex="-1">
+${main}
+</main>
+<footer class="foot">
+<div class="page foot__inner">
+<p>${t.footer}<br><small>© ${new Date().getUTCFullYear()} ${t.made}</small></p>
+<ul><li><a href="${t.links[0][1]}">whoisclebs.com</a></li><li><a href="https://github.com/whoisclebs/skills">GitHub</a></li><li><a href="https://linkedin.com/in/whoisclebs">LinkedIn</a></li></ul>
+</div>
+</footer>
+<dialog class="menu" id="menu" aria-label="Menu">
+<button type="button" class="round" data-menu-close aria-label="${t.close}">${icon('close')}</button>
+<nav aria-label="${t.nav}">${nav(true)}</nav>
+<a class="menu__mail" href="mailto:${EMAIL}">${EMAIL}</a>
+</dialog>
+</body>
+</html>
+`;
+}
+
+function skillCard(skill, t, copy) {
+  const [topic] = copy.tags;
+  return `<li data-item data-topic="${esc(topic)}">
+<details class="skill" id="${skill.name}">
+<summary><span class="skill__icon">${icon(skill.source === 'whoisclebs/skills' ? 'branch' : 'game')}</span><h3>${skill.name}</h3><span class="skill__line">${esc(copy.description)}</span><span class="skill__caret">${icon('down')}</span></summary>
+<div class="skill__body">
+<p>${esc(copy.details)}</p>
+<ul class="tags">${copy.tags.map((tag) => `<li>${esc(tag)}</li>`).join('')}</ul>
+<h4>${t.install}</h4>
+<div class="choices js" role="group" aria-label="${t.client}">${routes(skill).map((route, index) => `<button type="button" class="chip" data-client="${route.client}" aria-pressed="${index === 0}">${route.client}</button>`).join('')}</div>
+${routes(skill).map((route, index) => `<div class="route" data-route="${route.client}"${index === 0 ? ' data-on' : ''}>
+<p class="route__client">${route.client}</p>
+<div class="command"><pre tabindex="0"><code>${esc(route.command)}</code></pre><button type="button" class="round js" data-copy aria-label="${t.copy}">${icon('copy')}${icon('check')}</button></div>
+<p class="hint">${route.plugin ? t.whole(route.plugin.split('@')[0]) : t.one}</p>
+</div>`).join('\n')}
+<a class="more" href="${skill.url}">${icon('file')}${t.read}<span class="hidden">: ${skill.name}</span></a>
+</div>
+</details>
+</li>`;
+}
+
+function home(key) {
+  const t = strings[key];
+  const topics = [...new Set(skills.map((skill) => skill[key].tags[0]))];
+  const list = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: t.title,
+    description: t.description,
+    url: ORIGIN + t.path,
+    inLanguage: t.lang,
+    author: { '@type': 'Person', '@id': `${MAIN}/#person`, name: 'Clebson A. Fonseca', url: `${MAIN}/` },
+    mainEntity: {
+      '@type': 'ItemList',
+      itemListElement: skills.map((skill, index) => ({ '@type': 'ListItem', position: index + 1, name: skill.name, description: skill[key].description, url: `${ORIGIN}${t.path}#${skill.name}` })),
+    },
+  };
+  const head = `<link rel="canonical" href="${ORIGIN}${t.path}">
+<link rel="alternate" hreflang="pt-BR" href="${ORIGIN}/">
+<link rel="alternate" hreflang="en" href="${ORIGIN}/en/">
+<link rel="alternate" hreflang="x-default" href="${ORIGIN}/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="whoisclebs">
+<meta property="og:title" content="${esc(t.title)}">
+<meta property="og:description" content="${esc(t.description)}">
+<meta property="og:url" content="${ORIGIN}${t.path}">
+<meta property="og:locale" content="${t.lang.replace('-', '_')}">
+<meta property="og:image" content="${ORIGIN}/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">${JSON.stringify(list).replaceAll('<', '\\u003c')}</script>
+`;
+  const main = `<section class="page intro">
+<div><h1 class="dot">Skills</h1><p>${t.description}</p></div>
+<div class="print"><img src="/art/ferramentas.webp" width="768" height="512" alt="${esc(t.art)}" fetchpriority="high"></div>
+</section>
+<section class="page catalog" aria-labelledby="list-title">
+<h2 id="list-title" class="hidden">${t.list}</h2>
+<div class="filter js">
+<label class="search">${icon('search')}<input type="search" placeholder="${t.search}" aria-label="${t.search}" autocomplete="off"></label>
+<div class="topics" role="group" aria-label="${t.filter}">${['', ...topics].map((topic) => `<button type="button" class="chip" data-topic-filter="${esc(topic)}" aria-pressed="${!topic}">${esc(topic || t.all)}</button>`).join('')}</div>
+</div>
+<div class="empty" role="status"><p hidden>${t.empty} <button type="button" class="button" data-reset>${t.clear}</button></p></div>
+<ul class="skills">
+${skills.map((skill) => skillCard(skill, t, skill[key])).join('\n')}
+</ul>
+</section>
+<p class="toast" role="status" data-copied="${t.copied}" data-failed="${esc(t.failed)}"></p>`;
+  return shell(t, { title: t.title, description: t.description, head, main });
+}
+
+function notFound(key) {
+  const t = strings[key];
+  return shell(t, {
+    title: `${t.lost.title} | whoisclebs`,
+    description: t.lost.text,
+    head: '<meta name="robots" content="noindex">\n',
+    current: false,
+    main: `<section class="page lost"><div><h1 class="dot">404</h1><h2>${t.lost.title}</h2><p>${t.lost.text}</p><a class="button button--gold" href="${t.path}">${t.lost.back}</a></div><img src="/art/caixa.svg" width="512" height="432" alt=""></section>`,
+  });
+}
+
+function headers() {
+  const hash = createHash('sha256').update(themeScript).digest('base64');
+  const policy = `default-src 'none'; script-src 'self' 'sha256-${hash}'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
+  return `/*
+  Content-Security-Policy: ${policy}
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), geolocation=(), microphone=()
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+`;
+}
+
+export function build(out = join(here, 'dist')) {
+  rmSync(out, { recursive: true, force: true });
+  const write = (file, text) => {
+    mkdirSync(dirname(join(out, file)), { recursive: true });
+    writeFileSync(join(out, file), text);
+  };
+  cpSync(join(here, 'public'), out, { recursive: true });
+  write(cssFile, styles);
+  write(jsFile, script);
+  write('index.html', home('pt'));
+  write('en/index.html', home('en'));
+  write('404.html', notFound('pt'));
+  write('en/404.html', notFound('en'));
+  write('_headers', headers());
+  write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${ORIGIN}/sitemap.xml\n`);
+  write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url><loc>${ORIGIN}/</loc></url>
+<url><loc>${ORIGIN}/en/</loc></url>
+</urlset>
+`);
+  write('llms.txt', `# whoisclebs skills
+
+> ${strings.en.description}
+
+${skills.map((skill) => `- [${skill.name}](${skill.url.replace('github.com', 'raw.githubusercontent.com').replace('/blob/', '/')}): ${skill.en.description} Install: \`${routes(skill)[0].command}\``).join('\n')}
+`);
+  return out;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const target = process.argv[2] ? resolve(process.argv[2]) : undefined;
+  console.log(`Built ${skills.length} skills in ${build(target)}`);
+}
