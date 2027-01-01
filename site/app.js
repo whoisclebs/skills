@@ -65,7 +65,7 @@ if (field) {
   });
 }
 
-if (document.querySelector('.skill')) {
+if (document.querySelector('[data-client]')) {
   // The client chosen in one skill is kept in the others.
   for (const button of all('[data-client]')) {
     button.addEventListener('click', () => {
@@ -98,7 +98,9 @@ if (document.querySelector('.skill')) {
       }, 2200);
     });
   }
+}
 
+if (document.querySelector('.skill')) {
   // A link such as /#draft-commit opens that skill; without one, the first is open.
   function openFromHash() {
     const skill = document.getElementById(decodeURIComponent(location.hash.slice(1)));

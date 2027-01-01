@@ -34,6 +34,11 @@ test('a new SKILL.md appears without touching the site', () => {
   assert.ok(html.includes('<span class="skill__line" lang="en">Text of explain-query &amp; more.</span>'));
   assert.ok(html.includes('claude plugin install sql@whoisclebs-skills'));
   assert.ok(html.includes('type="search"') && html.includes('data-topic-filter="docs"'));
+  // Without a text of its own the page still opens, with the SKILL.md description and no empty sections.
+  const page = read('explain-query/index.html', other);
+  assert.ok(page.includes('<p class="sheet__lead" lang="en">Text of explain-query &amp; more.</p>'));
+  assert.ok(page.includes('npx skills add whoisclebs/skills --skill explain-query'));
+  assert.ok(!page.includes('id="problem"') && !page.includes('id="examples"') && !page.includes('undefined'));
 });
 
 test('the commands match the README', () => {
@@ -45,7 +50,7 @@ test('the commands match the README', () => {
 });
 
 test('every local file and anchor a page points to exists', () => {
-  for (const page of ['index.html', 'en/index.html', '404.html', 'en/404.html']) {
+  for (const page of globSync('**/*.html', { cwd: out })) {
     const html = read(page);
     for (const [, target] of html.matchAll(/(?:href|src)="(\/[^"]*|#[^"]*)"/g)) {
       if (target.startsWith('#')) assert.ok(html.includes(`id="${target.slice(1)}"`), target);
@@ -76,4 +81,32 @@ test('GitHub is an icon next to the contact button, and a link in the menu for s
 
 test('the site answers /favicon.ico, which browsers ask for on their own', () => {
   assert.deepEqual([...readFileSync(join(out, 'favicon.ico')).subarray(0, 4)], [0, 0, 1, 0]);
+});
+
+test('each skill has its own page, with the problem, examples and how to install it', () => {
+  const sitemap = read('sitemap.xml');
+  for (const name of listed(pages.pt)) {
+    for (const [prefix, other, lang, home] of [['', 'en/', 'pt-BR', pages.pt], ['en/', '', 'en', pages.en]]) {
+      const html = read(`${prefix}${name}/index.html`);
+      const url = `${ORIGIN}/${prefix}${name}/`;
+      assert.ok(html.includes(`<html lang="${lang}">`) && html.includes(`rel="canonical" href="${url}"`));
+      assert.ok(html.includes(`<h1 class="dot">${name}</h1>`));
+      assert.ok(html.includes(`<li><a href="/${other}${name}/" hreflang=`), 'the language switch stays on the skill');
+      assert.ok(home.includes(`href="/${prefix}${name}/"`), 'the list links to the page');
+      assert.ok(sitemap.includes(`<loc>${url}</loc>`));
+      const [code, trail] = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/.exec(html)[1]);
+      assert.equal(code.url, url);
+      assert.equal(trail.itemListElement.at(-1).item, url);
+      assert.equal(code.author.name, 'Clebson Augusto Fonseca');
+    }
+  }
+  const html = read('draft-commit/index.html');
+  for (const id of ['problem', 'examples', 'install']) assert.ok(html.includes(`<h2 id="${id}">`), id);
+});
+
+test('a skill cannot take an address the site already uses', () => {
+  const [skill] = findSkills(join(root, 'plugins'));
+  for (const skills of [[{ ...skill, name: 'en' }], [{ ...skill, name: 'art' }], [skill, skill]]) {
+    assert.throws(() => build(join(temp, 'clash'), skills), /already in use/);
+  }
 });
