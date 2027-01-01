@@ -93,6 +93,8 @@ Review the [optional Git hooks](.githooks) before enabling them with `npm run ho
 
 [skills.whoisclebs.com](https://skills.whoisclebs.com) lists the skills in Portuguese and English and gives each one its own page. The pages are static, built by [`site/build.js`](site/build.js) with no framework. The skills come from [`plugins`](plugins), so a new `SKILL.md` appears on its own. To show a shorter text, a Portuguese one, the problem it solves or examples, add them to [`site/texts.json`](site/texts.json); without them, the page uses the description in `SKILL.md`.
 
+Agents can find the skills from the domain alone: `/.well-known/agent-skills/index.json` lists the name, the description, the address of each `SKILL.md` and its hash, as in the [Agent Skills discovery draft](https://github.com/cloudflare/agent-skills-discovery-rfc). A skill with files besides `SKILL.md` stays out of this index.
+
 The header, menu, contact dialog and footer are not in this repository. The site is a microfrontend of [whoisclebs.com](https://github.com/whoisclebs/whoisclebs.com), which publishes them, and [`site/worker.js`](site/worker.js) adds them to each page through a service binding. A change there shows up here without a deploy. If that site does not answer, the pages open with plain links instead.
 
 ```sh

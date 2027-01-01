@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, globSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, test } from 'node:test';
-import { build, findSkills, ORIGIN, routes } from '../site/build.js';
+import { build, discoveryIndex, findSkills, ORIGIN, routes } from '../site/build.js';
 import worker, { compose } from '../site/worker.js';
 
 const root = resolve(import.meta.dirname, '..');
@@ -170,6 +171,31 @@ test('each skill has its own page, with the problem, examples and how to install
   }
   const html = read('draft-commit/index.html');
   for (const id of ['problem', 'examples', 'install']) assert.ok(html.includes(`<h2 id="${id}">`), id);
+});
+
+test('agents find every skill from the domain alone, with a hash that matches the file', () => {
+  const index = JSON.parse(read('.well-known/agent-skills/index.json'));
+  assert.equal(index.$schema, 'https://schemas.agentskills.io/discovery/0.2.0/schema.json');
+  const alone = files.filter((file) => readdirSync(join(root, file, '..')).length === 1).map((file) => file.split(/[\\/]/).at(-2));
+  assert.deepEqual(index.skills.map((skill) => skill.name).sort(), alone.sort());
+  assert.ok(alone.length);
+  for (const skill of index.skills) {
+    const file = readFileSync(join(out, new URL(skill.url, `${ORIGIN}/.well-known/agent-skills/index.json`).pathname));
+    assert.equal(skill.type, 'skill-md');
+    assert.equal(skill.digest, `sha256:${createHash('sha256').update(file).digest('hex')}`);
+    assert.ok(file.toString().includes(`description: ${skill.description}`), 'the description is the one in SKILL.md');
+    assert.ok(skill.description.length <= 1024);
+  }
+});
+
+test('the index leaves out a skill with more files than SKILL.md, which would arrive incomplete', () => {
+  const folder = join(temp, 'extra', 'docs', 'skills', 'with-script');
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, 'SKILL.md'), '---\nname: with-script\ndescription: Text.\n---\n\nDo it.\n');
+  writeFileSync(join(folder, 'run.sh'), '');
+  const [skill] = findSkills(join(temp, 'extra'));
+  assert.equal(skill.name, 'with-script');
+  assert.deepEqual(discoveryIndex([skill]).skills, []);
 });
 
 test('a skill cannot take an address the site already uses', () => {
