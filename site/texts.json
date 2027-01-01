@@ -2,11 +2,53 @@
   "draft-commit": {
     "pt": {
       "description": "Escreve uma mensagem de commit a partir das mudanças em stage.",
-      "details": "O agente lê o diff preparado, sugere uma mensagem no padrão Conventional Commits e avisa quando vale dividir a alteração em mais de um commit. Os arquivos e o histórico ficam intactos."
+      "details": "O agente lê o diff preparado, sugere uma mensagem no padrão Conventional Commits e avisa quando vale dividir a alteração em mais de um commit. Os arquivos e o histórico ficam intactos.",
+      "problem": [
+        "“ajustes”, “wip”, “corrige bug”. A mensagem de commit costuma ser escrita com pressa, no fim do trabalho, e meses depois ela não explica o que mudou.",
+        "Pedir para o agente resolver também tem risco: sem regra, ele pode colocar arquivos em stage, fazer o commit sozinho ou inventar um motivo que não está no código.",
+        "A draft-commit limita a tarefa. O agente só lê o que você já colocou em stage e devolve um texto para você copiar. Se encontrar uma credencial no diff, ele avisa qual é o arquivo e para."
+      ],
+      "examples": [
+        {
+          "title": "Uma correção",
+          "ask": "Escreva a mensagem de commit do que está em stage.",
+          "input": "diff --git a/src/retry.js b/src/retry.js\n@@ -12,5 +12,3 @@ export async function finish(job) {\n   await save(job);\n-  for (const attempt of job.attempts) {\n-    if (attempt.failed) await notify(job);\n-  }\n+  if (job.failed) await notify(job);\n }",
+          "output": "fix(retry): send one notification per failed job",
+          "note": "O tipo é fix porque o comportamento estava errado. O escopo retry diz onde."
+        },
+        {
+          "title": "Duas mudanças misturadas",
+          "ask": "Dá para fazer um commit só?",
+          "input": "src/retry.js    | 4 +---\nCONTRIBUTING.md | 6 ++++++",
+          "output": "1. src/retry.js\n   fix(retry): send one notification per failed job\n\n2. CONTRIBUTING.md\n   docs: explain how to enable Git hooks",
+          "note": "Uma correção e uma mudança de documentação não têm relação, então ele sugere dois commits. Quem separa os arquivos é você."
+        }
+      ]
     },
     "en": {
       "description": "Drafts a commit message from your staged changes.",
-      "details": "The agent reads the staged diff, drafts a message in the Conventional Commits format and suggests when to split the changes across multiple commits. Your files and Git history stay untouched."
+      "details": "The agent reads the staged diff, drafts a message in the Conventional Commits format and suggests when to split the changes across multiple commits. Your files and Git history stay untouched.",
+      "problem": [
+        "“changes”, “wip”, “fix bug”. Commit messages tend to be written in a hurry, at the end of the work, and months later they don't explain what changed.",
+        "Handing it to the agent has its own risk: with no rules, it may stage files, commit on its own or make up a reason that isn't in the code.",
+        "draft-commit narrows the task. The agent only reads what you have already staged and returns text for you to copy. If it finds a credential in the diff, it names the file and stops."
+      ],
+      "examples": [
+        {
+          "title": "One fix",
+          "ask": "Write the commit message for what is staged.",
+          "input": "diff --git a/src/retry.js b/src/retry.js\n@@ -12,5 +12,3 @@ export async function finish(job) {\n   await save(job);\n-  for (const attempt of job.attempts) {\n-    if (attempt.failed) await notify(job);\n-  }\n+  if (job.failed) await notify(job);\n }",
+          "output": "fix(retry): send one notification per failed job",
+          "note": "The type is fix because the behavior was wrong. The retry scope says where."
+        },
+        {
+          "title": "Two unrelated changes",
+          "ask": "Can this be a single commit?",
+          "input": "src/retry.js    | 4 +---\nCONTRIBUTING.md | 6 ++++++",
+          "output": "1. src/retry.js\n   fix(retry): send one notification per failed job\n\n2. CONTRIBUTING.md\n   docs: explain how to enable Git hooks",
+          "note": "A fix and a documentation change are unrelated, so it suggests two commits. You are the one who splits the files."
+        }
+      ]
     }
   }
 }

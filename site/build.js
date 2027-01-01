@@ -1,7 +1,9 @@
 /**
- * Builds skills.whoisclebs.com into `site/dist`: one page per language, a 404 page, the sitemap and the headers.
+ * Builds skills.whoisclebs.com into `site/dist`: the list and one page per skill, in two languages, a 404 page, the
+ * sitemap and the headers.
  * The skills are read from `plugins/`, so a new SKILL.md shows up without touching the site. `site/texts.json` can
- * give a skill a shorter text and a Portuguese one; without it, the page uses the description in SKILL.md.
+ * give a skill a shorter text, a Portuguese one, the problem it solves and examples; without it, the pages use the
+ * description in SKILL.md.
  *
  * Usage: node site/build.js [output folder]
  */
@@ -16,6 +18,7 @@ const read = (file) => readFileSync(join(here, file), 'utf8');
 
 export const ORIGIN = 'https://skills.whoisclebs.com';
 const MAIN = 'https://whoisclebs.com';
+const AUTHOR = 'Clebson Augusto Fonseca';
 const EMAIL = 'hello@whoisclebs.com';
 const GITHUB = 'https://github.com/whoisclebs?tab=repositories';
 
@@ -80,8 +83,16 @@ const strings = {
     copied: 'Copiado!',
     failed: 'Não consegui copiar. Selecione o texto e copie à mão.',
     read: 'Ler o SKILL.md',
+    page: 'Ver problema e exemplos',
+    pagePlain: 'Abrir a página da skill',
+    kind: 'skill para agentes de código',
+    problem: 'O problema',
+    examples: 'Exemplos',
+    ask: 'Você pede',
+    staged: 'O agente lê',
+    answer: 'Ele responde',
     footer: 'O código das skills está aberto no GitHub.',
-    made: 'Clebson A. Fonseca. Escrevo de João Pessoa, PB.',
+    made: `${AUTHOR}. Escrevo de João Pessoa, PB.`,
     lost: { title: 'Página não encontrada', text: 'Não tem nada neste endereço. As skills estão todas na página inicial.', back: 'Ver as skills' },
   },
   en: {
@@ -112,8 +123,16 @@ const strings = {
     copied: 'Copied!',
     failed: "Couldn't copy. Select the text and copy it by hand.",
     read: 'Read SKILL.md',
+    page: 'See the problem and examples',
+    pagePlain: 'Open the skill page',
+    kind: 'skill for coding agents',
+    problem: 'The problem',
+    examples: 'Examples',
+    ask: 'You ask',
+    staged: 'The agent reads',
+    answer: 'It answers',
     footer: 'The source of every skill is open on GitHub.',
-    made: 'Clebson A. Fonseca. Writing from João Pessoa, Brazil.',
+    made: `${AUTHOR}. Writing from João Pessoa, Brazil.`,
     lost: { title: 'Page not found', text: 'There is nothing at this address. Every skill is on the home page.', back: 'See the skills' },
   },
 };
@@ -132,6 +151,7 @@ const paths = {
   check: '<path d="m4 12 5 5L20 6"/>',
   branch: '<path d="M3 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0M15 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0M6 3v12c1-4 12 0 12-6"/>',
   terminal: '<path d="m4 6 6 6-6 6m8 0h8"/>',
+  book: '<path d="M12 6.2C9 4 6.5 4 2 4.7V19c4-1 7-.8 10 1.1C15 18.2 18 18 22 19V4.7c-4.5-.7-7-.7-10 1.5V20"/>',
   file: '<path d="M6 2.5h8l5 5V21.5H6ZM14 2.5v5h5M9 13h7M9 17h5"/>',
 };
 const icon = (name) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`;
@@ -148,9 +168,10 @@ const stamp = (text) => createHash('sha256').update(text).digest('hex').slice(0,
 const cssFile = `/assets/style.${stamp(styles)}.css`;
 const jsFile = `/assets/app.${stamp(script)}.js`;
 
-function shell(t, { title, description, head = '', main, current = true }) {
-  const nav = (big) => `<ul class="nav${big ? ' nav--big' : ''}">${t.links.map(([label, href]) => `<li><a href="${href}"${current && href === t.path ? ' aria-current="page"' : ''}>${label}</a></li>`).join('')}</ul>`;
-  const languages = [['pt', 'Português', '/'], ['en', 'English', '/en/']];
+/** `path` is the address inside the language, such as `draft-commit/`; empty on the list. */
+function shell(t, { title, description, head = '', main, path = '', current = 'page' }) {
+  const nav = (big) => `<ul class="nav${big ? ' nav--big' : ''}">${t.links.map(([label, href]) => `<li><a href="${href}"${current && href === t.path ? ` aria-current="${current}"` : ''}>${label}</a></li>`).join('')}</ul>`;
+  const languages = [['pt', 'Português', `/${path}`], ['en', 'English', `/en/${path}`]];
   return `<!doctype html>
 <html lang="${t.lang}">
 <head>
@@ -202,6 +223,16 @@ ${main}
 `;
 }
 
+/** The three ways to install, with the buttons that switch between them. Without JavaScript, all three show. */
+function installer(skill, t) {
+  return `<div class="choices js" role="group" aria-label="${t.client}">${routes(skill).map((route, index) => `<button type="button" class="chip" data-client="${route.client}" aria-pressed="${index === 0}">${route.client}</button>`).join('')}</div>
+${routes(skill).map((route, index) => `<div class="route" data-route="${route.client}"${index === 0 ? ' data-on' : ''}>
+<p class="route__client">${route.client}</p>
+<div class="command"><pre tabindex="0"><code>${esc(route.command)}</code></pre><button type="button" class="round js" data-copy aria-label="${t.copy}">${icon('copy')}${icon('check')}</button></div>
+<p class="hint">${route.plugin ? t.whole(route.plugin) : t.one}</p>
+</div>`).join('\n')}`;
+}
+
 function skillCard(skill, t, copy) {
   // A description that comes straight from SKILL.md is in English, whatever the page language is.
   const lang = copy.original && t !== strings.en ? ' lang="en"' : '';
@@ -211,12 +242,8 @@ function skillCard(skill, t, copy) {
 <div class="skill__body">
 ${copy.details ? `<p>${esc(copy.details)}</p>\n` : ''}<p class="plugin">plugin ${skill.plugin}</p>
 <h4>${t.install}</h4>
-<div class="choices js" role="group" aria-label="${t.client}">${routes(skill).map((route, index) => `<button type="button" class="chip" data-client="${route.client}" aria-pressed="${index === 0}">${route.client}</button>`).join('')}</div>
-${routes(skill).map((route, index) => `<div class="route" data-route="${route.client}"${index === 0 ? ' data-on' : ''}>
-<p class="route__client">${route.client}</p>
-<div class="command"><pre tabindex="0"><code>${esc(route.command)}</code></pre><button type="button" class="round js" data-copy aria-label="${t.copy}">${icon('copy')}${icon('check')}</button></div>
-<p class="hint">${route.plugin ? t.whole(route.plugin) : t.one}</p>
-</div>`).join('\n')}
+${installer(skill, t)}
+<a class="more" href="${t.path}${skill.name}/">${icon('book')}${copy.problem || copy.examples ? t.page : t.pagePlain}<span class="hidden">: ${skill.name}</span></a>
 <a class="more" href="${skill.url}">${icon('file')}${t.read}<span class="hidden">: ${skill.name}</span></a>
 </div>
 </details>
@@ -235,6 +262,31 @@ function searchBar(skills, t) {
 `;
 }
 
+const toast = (t) => `<p class="toast" role="status" data-copied="${t.copied}" data-failed="${esc(t.failed)}"></p>`;
+
+/** Canonical address, translation, sharing card and JSON-LD of a page. */
+function metadata(t, { title, description, path = '', graph }) {
+  const url = `${ORIGIN}${t.path}${path}`;
+  return `<link rel="canonical" href="${url}">
+<link rel="alternate" hreflang="pt-BR" href="${ORIGIN}/${path}">
+<link rel="alternate" hreflang="en" href="${ORIGIN}/en/${path}">
+<link rel="alternate" hreflang="x-default" href="${ORIGIN}/${path}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="whoisclebs">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${url}">
+<meta property="og:locale" content="${t.lang.replace('-', '_')}">
+<meta property="og:image" content="${ORIGIN}/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">${JSON.stringify(graph).replaceAll('<', '\\u003c')}</script>
+`;
+}
+
+const person = { '@type': 'Person', '@id': `${MAIN}/#person`, name: AUTHOR, url: `${MAIN}/` };
+
 function home(key, skills) {
   const t = strings[key];
   const list = {
@@ -244,28 +296,13 @@ function home(key, skills) {
     description: t.description,
     url: ORIGIN + t.path,
     inLanguage: t.lang,
-    author: { '@type': 'Person', '@id': `${MAIN}/#person`, name: 'Clebson A. Fonseca', url: `${MAIN}/` },
+    author: person,
     mainEntity: {
       '@type': 'ItemList',
-      itemListElement: skills.map((skill, index) => ({ '@type': 'ListItem', position: index + 1, name: skill.name, description: skill[key].description, url: `${ORIGIN}${t.path}#${skill.name}` })),
+      itemListElement: skills.map((skill, index) => ({ '@type': 'ListItem', position: index + 1, name: skill.name, description: skill[key].description, url: `${ORIGIN}${t.path}${skill.name}/` })),
     },
   };
-  const head = `<link rel="canonical" href="${ORIGIN}${t.path}">
-<link rel="alternate" hreflang="pt-BR" href="${ORIGIN}/">
-<link rel="alternate" hreflang="en" href="${ORIGIN}/en/">
-<link rel="alternate" hreflang="x-default" href="${ORIGIN}/">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="whoisclebs">
-<meta property="og:title" content="${esc(t.title)}">
-<meta property="og:description" content="${esc(t.description)}">
-<meta property="og:url" content="${ORIGIN}${t.path}">
-<meta property="og:locale" content="${t.lang.replace('-', '_')}">
-<meta property="og:image" content="${ORIGIN}/share.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">${JSON.stringify(list).replaceAll('<', '\\u003c')}</script>
-`;
+  const head = metadata(t, { title: t.title, description: t.description, graph: list });
   const main = `<section class="page intro">
 <div><h1 class="dot">Skills</h1><p>${t.description}</p></div>
 <div class="print"><img src="/art/ferramentas.webp" width="768" height="512" alt="${esc(t.art)}" fetchpriority="high"></div>
@@ -276,8 +313,66 @@ ${searchBar(skills, t)}<ul class="skills">
 ${skills.map((skill) => skillCard(skill, t, skill[key])).join('\n')}
 </ul>
 </section>
-<p class="toast" role="status" data-copied="${t.copied}" data-failed="${esc(t.failed)}"></p>`;
+${toast(t)}`;
   return shell(t, { title: t.title, description: t.description, head, main });
+}
+
+function examples(list, t) {
+  const steps = (example) => [
+    ['ask', example.ask && `<p>${esc(example.ask)}</p>`],
+    ['staged', example.input && `<pre class="code" tabindex="0"><code>${esc(example.input).replace(/^\+.*$/gm, '<ins>$&</ins>').replace(/^-.*$/gm, '<del>$&</del>')}</code></pre>`],
+    ['answer', example.output && `<pre class="code code--wrap"><code>${esc(example.output)}</code></pre>`],
+  ].filter(([, html]) => html);
+  return list.map((example) => `<article class="example">
+<h3>${esc(example.title)}</h3>
+<dl>${steps(example).map(([step, html]) => `<div><dt>${t[step]}</dt><dd>${html}</dd></div>`).join('')}</dl>
+${example.note ? `<p>${esc(example.note)}</p>\n` : ''}</article>`).join('\n');
+}
+
+/** A skill on its own: the problem, examples and how to install it. Only the texts that exist show up. */
+function skillPage(key, skill) {
+  const t = strings[key];
+  const copy = skill[key];
+  const path = `${skill.name}/`;
+  const title = `${skill.name}: ${t.kind} | whoisclebs`;
+  const lang = copy.original && t !== strings.en ? ' lang="en"' : '';
+  const graph = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareSourceCode',
+      name: skill.name,
+      description: copy.description,
+      url: `${ORIGIN}${t.path}${path}`,
+      codeRepository: `https://github.com/${REPOSITORY}`,
+      inLanguage: copy.original ? 'en' : t.lang,
+      author: person,
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [['Skills', ''], [skill.name, path]].map(([name, end], index) => ({ '@type': 'ListItem', position: index + 1, name, item: `${ORIGIN}${t.path}${end}` })),
+    },
+  ];
+  const section = (id, heading, html) => `<section class="part" aria-labelledby="${id}">
+<h2 id="${id}">${heading}</h2>
+<div>${html}</div>
+</section>`;
+  const main = `<article class="page sheet">
+<header>
+<a class="back" href="${t.path}">${t.list}</a>
+<h1 class="dot">${skill.name}</h1>
+<p class="sheet__lead"${lang}>${esc(copy.description)}</p>
+<p class="plugin">plugin ${skill.plugin}</p>
+</header>
+${[
+    copy.problem && section('problem', t.problem, copy.problem.map((text) => `<p>${esc(text)}</p>`).join('\n')),
+    copy.examples && section('examples', t.examples, examples(copy.examples, t)),
+    section('install', t.install, `${installer(skill, t)}
+<a class="more" href="${skill.url}">${icon('file')}${t.read}</a>`),
+  ].filter(Boolean).join('\n')}
+</article>
+${toast(t)}`;
+  return shell(t, { title, description: copy.description, head: metadata(t, { title, description: copy.description, path, graph }), main, path, current: 'true' });
 }
 
 function notFound(key) {
@@ -286,7 +381,7 @@ function notFound(key) {
     title: `${t.lost.title} | whoisclebs`,
     description: t.lost.text,
     head: '<meta name="robots" content="noindex">\n',
-    current: false,
+    current: '',
     main: `<section class="page lost"><div><h1 class="dot">404</h1><h2>${t.lost.title}</h2><p>${t.lost.text}</p><a class="button button--gold" href="${t.path}">${t.lost.back}</a></div><img src="/art/caixa.svg" width="512" height="432" alt=""></section>`,
   });
 }
@@ -310,6 +405,12 @@ function headers() {
 }
 
 export function build(out = join(here, 'dist'), skills = findSkills(join(here, '../plugins'), JSON.parse(read('texts.json')))) {
+  // The address of a skill is its name, so it cannot repeat or take the place of something else on the site.
+  const taken = new Set(['en', 'assets', ...readdirSync(join(here, 'public'))]);
+  for (const { name } of skills) {
+    if (taken.has(name)) throw new Error(`/${name}/ is already in use on the site`);
+    taken.add(name);
+  }
   rmSync(out, { recursive: true, force: true });
   const write = (file, text) => {
     mkdirSync(dirname(join(out, file)), { recursive: true });
@@ -320,21 +421,24 @@ export function build(out = join(here, 'dist'), skills = findSkills(join(here, '
   write(jsFile, script);
   write('index.html', home('pt', skills));
   write('en/index.html', home('en', skills));
+  for (const skill of skills) {
+    write(`${skill.name}/index.html`, skillPage('pt', skill));
+    write(`en/${skill.name}/index.html`, skillPage('en', skill));
+  }
   write('404.html', notFound('pt'));
   write('en/404.html', notFound('en'));
   write('_headers', headers());
   write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${ORIGIN}/sitemap.xml\n`);
   write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url><loc>${ORIGIN}/</loc></url>
-<url><loc>${ORIGIN}/en/</loc></url>
+${['', ...skills.map((skill) => `${skill.name}/`)].flatMap((path) => [`/${path}`, `/en/${path}`]).map((path) => `<url><loc>${ORIGIN}${path}</loc></url>`).join('\n')}
 </urlset>
 `);
   write('llms.txt', `# whoisclebs skills
 
 > ${strings.en.description}
 
-${skills.map((skill) => `- [${skill.name}](${skill.url.replace('github.com', 'raw.githubusercontent.com').replace('/blob/', '/')}): ${skill.en.description} Install: \`${routes(skill)[0].command}\``).join('\n')}
+${skills.map((skill) => `- [${skill.name}](${skill.url.replace('github.com', 'raw.githubusercontent.com').replace('/blob/', '/')}): ${skill.en.description} Install: \`${routes(skill)[0].command}\`. Page: ${ORIGIN}/en/${skill.name}/`).join('\n')}
 `);
   return out;
 }
