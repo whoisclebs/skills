@@ -17,6 +17,7 @@ const read = (file) => readFileSync(join(here, file), 'utf8');
 export const ORIGIN = 'https://skills.whoisclebs.com';
 const MAIN = 'https://whoisclebs.com';
 const EMAIL = 'hello@whoisclebs.com';
+const GITHUB = 'https://github.com/whoisclebs?tab=repositories';
 
 const REPOSITORY = 'whoisclebs/skills';
 const MARKETPLACE = 'whoisclebs-skills';
@@ -63,7 +64,7 @@ const strings = {
     language: 'Idioma',
     dark: 'Tema escuro',
     contact: 'Contato',
-    links: [['Home', `${MAIN}/`], ['Sobre', `${MAIN}/sobre/`], ['Blog', `${MAIN}/escrita/`], ['Skills', '/'], ['Projetos', `${MAIN}/projetos/`], ['Git', 'https://github.com/whoisclebs?tab=repositories']],
+    links: [['Home', `${MAIN}/`], ['Sobre', `${MAIN}/sobre/`], ['Blog', `${MAIN}/escrita/`], ['Skills', '/'], ['Projetos', `${MAIN}/projetos/`]],
     art: 'O Curioso testa um encaixe no cubo azul ao lado da caixa de ferramentas.',
     list: 'Todas as skills',
     search: 'Buscar skill',
@@ -95,7 +96,7 @@ const strings = {
     language: 'Language',
     dark: 'Dark theme',
     contact: 'Contact',
-    links: [['Home', `${MAIN}/en/`], ['About', `${MAIN}/en/about/`], ['Blog', `${MAIN}/en/writing/`], ['Skills', '/en/'], ['Projects', `${MAIN}/en/projects/`], ['Git', 'https://github.com/whoisclebs?tab=repositories']],
+    links: [['Home', `${MAIN}/en/`], ['About', `${MAIN}/en/about/`], ['Blog', `${MAIN}/en/writing/`], ['Skills', '/en/'], ['Projects', `${MAIN}/en/projects/`]],
     art: 'O Curioso tries a piece in the blue cube next to the toolbox.',
     list: 'All skills',
     search: 'Search skills',
@@ -134,6 +135,8 @@ const paths = {
   file: '<path d="M6 2.5h8l5 5V21.5H6ZM14 2.5v5h5M9 13h7M9 17h5"/>',
 };
 const icon = (name) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`;
+/** The GitHub mark is a filled shape, unlike the other icons. */
+const github = '<svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .65A11.6 11.6 0 0 0 8.33 23.26c.58.11.79-.25.79-.55l-.02-2.15c-3.22.7-3.9-1.36-3.9-1.36-.53-1.34-1.29-1.7-1.29-1.7-1.05-.71.08-.7.08-.7 1.16.09 1.77 1.2 1.77 1.2 1.03 1.78 2.71 1.27 3.37.97.1-.75.41-1.26.74-1.55-2.57-.29-5.28-1.29-5.28-5.74 0-1.26.45-2.3 1.19-3.1-.12-.29-.52-1.47.11-3.07 0 0 .98-.31 3.2 1.19a11.08 11.08 0 0 1 5.82 0c2.22-1.5 3.19-1.19 3.19-1.19.64 1.6.24 2.78.12 3.07a4.45 4.45 0 0 1 1.18 3.1c0 4.46-2.71 5.44-5.29 5.73.42.36.79 1.07.79 2.16l-.02 3.14c0 .3.21.67.8.55A11.6 11.6 0 0 0 12 .65Z"/></svg>';
 
 /** Saved theme, applied before the first paint. Its hash goes into the Content-Security-Policy. */
 const themeScript = "try{if(localStorage.getItem('whoisclebs.theme')==='dark')document.documentElement.dataset.theme='dark'}catch{}";
@@ -173,6 +176,7 @@ ${head}<script src="${jsFile}" defer></script>
 <div class="tools">
 <ul class="lang" aria-label="${t.language}">${languages.map(([code, name, href]) => `<li><a href="${href}" hreflang="${strings[code].lang}" lang="${strings[code].lang}" aria-label="${name}"${strings[code] === t ? ' aria-current="true"' : ''}>${code.toUpperCase()}</a></li>`).join('')}</ul>
 <button type="button" class="round js" data-theme-toggle aria-label="${t.dark}" aria-pressed="false">${icon('moon')}${icon('sun')}</button>
+<a class="round top__github" href="${GITHUB}" aria-label="GitHub" title="GitHub">${github}</a>
 <a class="button button--ink top__contact" href="mailto:${EMAIL}">${icon('mail')}<span>${t.contact}</span></a>
 <button type="button" class="round js top__menu" data-menu-open aria-haspopup="dialog" aria-label="${t.menu}">${icon('menu')}</button>
 </div>
@@ -190,7 +194,8 @@ ${main}
 <dialog class="menu" id="menu" aria-label="Menu">
 <button type="button" class="round" data-menu-close aria-label="${t.close}">${icon('close')}</button>
 <nav aria-label="${t.nav}">${nav(true)}</nav>
-<a class="menu__mail" href="mailto:${EMAIL}">${EMAIL}</a>
+<a class="menu__link" href="${GITHUB}">${github}GitHub</a>
+<a class="menu__link" href="mailto:${EMAIL}">${EMAIL}</a>
 </dialog>
 </body>
 </html>

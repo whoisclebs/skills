@@ -101,7 +101,8 @@ main:focus { outline: 0; }
 .menu::backdrop { background: #20191387; backdrop-filter: blur(3px); }
 .menu .round { position: absolute; inset: 1.2rem 1.2rem auto auto; width: 3.25rem; height: 3.25rem; background: #ffffff17; }
 .nav--big { display: grid; justify-items: start; padding-block: 1rem; border-block: 1px solid #ffffff3b; font-size: clamp(2rem, min(9.2vw, 7.4vh), 3.6rem); font-weight: 490; letter-spacing: -0.048em; line-height: 1.24; }
-.menu__mail { display: inline-flex; align-items: center; min-height: 44px; margin-block-start: 1.4rem; font-weight: 650; }
+.menu__link { display: flex; align-items: center; gap: 0.6rem; width: max-content; min-height: 44px; font-weight: 650; }
+.menu nav { margin-block-end: 1.4rem; }
 html:has(dialog[open]) { overflow: hidden; }
 
 /* Intro */
@@ -181,7 +182,7 @@ h1 { font-size: clamp(4.2rem, 10.5vw, 9.4rem); line-height: 0.95; letter-spacing
   .button:active { box-shadow: none; transform: translateY(1px); }
   .button--gold:hover { background: #ffd960; }
   .top__contact:hover { border-color: var(--black); background: var(--gold); color: var(--black); box-shadow: none; transform: none; }
-  .round:hover, .lang a:hover, .menu__mail:hover, .foot a:hover { color: var(--hover); }
+  .round:hover, .lang a:hover, .menu__link:hover, .foot a:hover { color: var(--hover); }
   .skill:hover { border-color: var(--ink); }
   .more:hover { text-decoration-color: var(--orange); }
   .chip:hover:not([aria-pressed='true']) { background: var(--band); }
@@ -201,7 +202,8 @@ h1 { font-size: clamp(4.2rem, 10.5vw, 9.4rem); line-height: 0.95; letter-spacing
   .tools { gap: 0; }
   .lang a { min-width: 2.2rem; }
   .lang li:has([aria-current]) { display: none; }
-  .top__contact { display: none; }
+  /* Both are in the menu. */
+  .top__github, .top__contact { display: none; }
   .intro, .lost { grid-template-columns: minmax(0, 1fr); }
   .lost img { width: min(100%, 20rem); order: -1; }
   .search { flex-basis: 100%; max-width: none; }
