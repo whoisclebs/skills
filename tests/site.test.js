@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, globSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, test } from 'node:test';
-import { build, discoveryIndex, findSkills, ORIGIN, routes } from '../site/build.js';
+import { build, findSkills, ORIGIN, routes } from '../site/build.js';
 import worker, { compose } from '../site/worker.js';
 
 const root = resolve(import.meta.dirname, '..');
@@ -173,29 +174,50 @@ test('each skill has its own page, with the problem, examples and how to install
   for (const id of ['problem', 'examples', 'install']) assert.ok(html.includes(`<h2 id="${id}">`), id);
 });
 
-test('agents find every skill from the domain alone, with a hash that matches the file', () => {
-  const index = JSON.parse(read('.well-known/agent-skills/index.json'));
+/** Reads the index as an agent would: resolves each address and checks the hash. */
+function discover(from) {
+  const index = JSON.parse(read('.well-known/agent-skills/index.json', from));
   assert.equal(index.$schema, 'https://schemas.agentskills.io/discovery/0.2.0/schema.json');
-  const alone = files.filter((file) => readdirSync(join(root, file, '..')).length === 1).map((file) => file.split(/[\\/]/).at(-2));
-  assert.deepEqual(index.skills.map((skill) => skill.name).sort(), alone.sort());
-  assert.ok(alone.length);
-  for (const skill of index.skills) {
-    const file = readFileSync(join(out, new URL(skill.url, `${ORIGIN}/.well-known/agent-skills/index.json`).pathname));
-    assert.equal(skill.type, 'skill-md');
-    assert.equal(skill.digest, `sha256:${createHash('sha256').update(file).digest('hex')}`);
-    assert.ok(file.toString().includes(`description: ${skill.description}`), 'the description is the one in SKILL.md');
+  return index.skills.map((skill) => {
+    const file = join(from, new URL(skill.url, `${ORIGIN}/.well-known/agent-skills/index.json`).pathname);
+    assert.equal(skill.digest, `sha256:${createHash('sha256').update(readFileSync(file)).digest('hex')}`);
     assert.ok(skill.description.length <= 1024);
-  }
+    return { ...skill, file };
+  });
+}
+
+test('agents find every skill from the domain alone, with a hash that matches the file', () => {
+  const skills = discover(out);
+  assert.deepEqual(skills.map((skill) => skill.name).sort(), listed(pages.pt).sort());
+  const draft = skills.find((skill) => skill.name === 'draft-commit');
+  assert.equal(draft.type, 'skill-md');
+  assert.ok(readFileSync(draft.file, 'utf8').includes(`description: ${draft.description}`), 'the description is the one in SKILL.md');
 });
 
-test('the index leaves out a skill with more files than SKILL.md, which would arrive incomplete', () => {
-  const folder = join(temp, 'extra', 'docs', 'skills', 'with-script');
-  mkdirSync(folder, { recursive: true });
-  writeFileSync(join(folder, 'SKILL.md'), '---\nname: with-script\ndescription: Text.\n---\n\nDo it.\n');
-  writeFileSync(join(folder, 'run.sh'), '');
-  const [skill] = findSkills(join(temp, 'extra'));
-  assert.equal(skill.name, 'with-script');
-  assert.deepEqual(discoveryIndex([skill]).skills, []);
+test('a skill with scripts and references goes as an archive with the whole folder', () => {
+  const plugins = join(temp, 'extra');
+  const folder = join(plugins, 'docs', 'skills', 'with-script');
+  const long = `references/${'deep/'.repeat(20)}guide.md`;
+  const files = { 'SKILL.md': '---\nname: with-script\ndescription: Text.\n---\n\nRun scripts/run.sh.\n', 'scripts/run.sh': '#!/bin/sh\necho ok\n', 'assets/empty.txt': '', 'assets/block.bin': 'x'.repeat(512), [long]: 'Olá.\n' };
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(join(folder, path, '..'), { recursive: true });
+    writeFileSync(join(folder, path), text);
+  }
+  chmodSync(join(folder, 'scripts/run.sh'), 0o755);
+
+  const [skill] = discover(build(join(temp, 'packed'), findSkills(plugins)));
+  assert.equal(skill.type, 'archive');
+  assert.equal(skill.url, '/.well-known/agent-skills/with-script.tar.gz');
+  const unpacked = join(temp, 'unpacked');
+  mkdirSync(unpacked);
+  execFileSync('tar', ['-xzf', skill.file, '-C', unpacked]);
+  assert.deepEqual(globSync('**/*.*', { cwd: unpacked }).map((path) => path.replaceAll('\\', '/')).sort(), Object.keys(files).sort());
+  for (const [path, text] of Object.entries(files)) assert.equal(read(path, unpacked), text, path);
+  if (process.platform !== 'win32') {
+    assert.equal(statSync(join(unpacked, 'scripts/run.sh')).mode & 0o111, 0o111, 'scripts stay executable');
+    symlinkSync('/etc/passwd', join(folder, 'link'));
+    assert.throws(() => findSkills(plugins), /not a regular file/);
+  }
 });
 
 test('a skill cannot take an address the site already uses', () => {
