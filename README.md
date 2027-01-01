@@ -1,17 +1,46 @@
-# whoisclebs skills
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/skills-dark.svg">
+    <img src="docs/assets/skills-light.svg" width="475" alt="whoisclebs / skills">
+  </picture>
+</p>
 
-[![CI](https://github.com/whoisclebs/skills/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/whoisclebs/skills/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/whoisclebs/skills)](https://github.com/whoisclebs/skills/releases/latest)
+<p align="center"><strong>English</strong> · <a href="README.pt-BR.md">Português</a> · <a href="docs/i18n/README.zh-CN.md">简体中文</a> · <a href="docs/i18n/README.ja.md">日本語</a> · <a href="docs/i18n/README.es.md">Español</a> · <a href="docs/i18n/README.ru.md">Русский</a> · <a href="docs/i18n/README.ko.md">한국어</a></p>
 
-Install a plugin in **Claude Code** or **Codex**, or pick individual skills with the **Vercel Skills CLI**. Each client reads the same instructions.
+<p align="center">
+  <strong>Agent skills for everyday development tasks.</strong><br>
+  Claude Code · Codex · Vercel Skills CLI
+</p>
 
-| Skill | What it does | Plugin |
-| --- | --- | --- |
-| [draft-commit](plugins/git-workflow/skills/draft-commit/SKILL.md) | Turns a staged diff into a Conventional Commit message and suggests a split for unrelated changes. | [git-workflow](plugins/git-workflow) |
+<p align="center">
+  <a href="https://github.com/whoisclebs/skills/actions/workflows/ci.yml"><img src="https://github.com/whoisclebs/skills/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/whoisclebs/skills/releases/latest"><img src="https://img.shields.io/github/v/release/whoisclebs/skills" alt="Release"></a>
+</p>
+
+<p align="center">
+  <a href="https://skills.whoisclebs.com/en/">Browse skills</a> · <a href="#install">Install</a> · <a href="#contribute">Contribute</a>
+</p>
+
+## Try draft-commit
+
+You fixed duplicate notifications and updated the installation guide. Both changes are staged. Ask your agent:
+
+> Read the staged diff. Draft a Conventional Commit message and suggest a split if the changes are unrelated.
+
+One possible response:
+
+```text
+fix(retry): send one notification per failed job
+docs: update the installation steps
+```
+
+[draft-commit](https://skills.whoisclebs.com/en/draft-commit/) asks the agent to suggest the split while leaving your files, index and history untouched. With nothing staged, it should say so and stop. You can also supply a patch directly.
+
+[Read the instructions](plugins/git-workflow/skills/draft-commit/SKILL.md) · [Explore the git-workflow plugin](plugins/git-workflow/README.md)
 
 ## Install
 
-Choose one route per agent to avoid loading the same skill twice. These commands install directly from this repository.
+Choose one route per agent to avoid loading the same skill twice. Claude Code and Codex install a plugin. The Vercel Skills CLI lets you select a single skill.
 
 ### Claude Code
 
@@ -36,14 +65,29 @@ npx skills add whoisclebs/skills --skill draft-commit
 
 To pin the initial release, use `whoisclebs/skills@v0.1.0` as the source in the Skills CLI.
 
-## Try it
+## Contribute
 
-Stage a change, then ask your agent for a message.
+| Want to… | Start here |
+| --- | --- |
+| Suggest a skill | [Describe one repeated task](https://github.com/whoisclebs/skills/issues/new?template=skill.yml) with an example request and the outcome you want. |
+| Improve an existing skill | [Report a missed or unexpected trigger](https://github.com/whoisclebs/skills/issues/new?template=behavior.yml) with synthetic inputs. |
+| Help without writing code | Review the [English and Portuguese copy](site/texts.json) or try a [first issue](https://github.com/whoisclebs/skills/contribute). |
+| Submit a plugin | Follow the [contributor guide](CONTRIBUTING.md) and record [three behavior checks](docs/testing-skills.md). |
 
-> Draft a Conventional Commit from the staged changes. Suggest a split if the diff mixes unrelated work.
+For setup problems, see [support](SUPPORT.md). Report sensitive findings privately using the [security policy](SECURITY.md).
 
-For a retry bug, a response might be `fix(retry): prevent duplicate delivery after a timeout`.
-The skill only drafts text. The contributor hooks below are separate.
+[FAQ](docs/FAQ.md) · [Roadmap](ROADMAP.md) · [How the catalog works](docs/architecture.md) · [Project decisions](GOVERNANCE.md) · [Release history](CHANGELOG.md) · [Translation guide](docs/i18n/README.md)
+
+## Develop locally
+
+Use Node.js 24 and npm. End users can skip this step.
+
+```sh
+npm ci --ignore-scripts
+npm run check
+```
+
+Review the [optional Git hooks](.githooks) before enabling them with `npm run hooks`. Run `npm run catalog:build` after changing plugin metadata and commit the generated files.
 
 ## Website
 
@@ -59,15 +103,3 @@ npx wrangler@4 dev --config site/wrangler.jsonc
 To see the header and footer locally, also run `npm run build && npm run preview` in a clone of whoisclebs.com.
 
 Cloudflare Workers Builds publishes it on each push to `main`.
-
-## Contribute
-
-Use Node.js 24 and npm for development. Review the [Git hooks](.githooks) before enabling them in your clone.
-
-```sh
-npm ci --ignore-scripts
-npm run hooks
-npm run check
-```
-
-Read the [contributor guide](CONTRIBUTING.md) for adding skills, regenerating the three indexes, running checks and cutting a release. Review the [security policy](SECURITY.md) before shipping scripts or external integrations.

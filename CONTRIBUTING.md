@@ -1,5 +1,11 @@
 # Contributing
 
+## Find a first contribution
+
+Start with [good first issues](https://github.com/whoisclebs/skills/contribute), a [translation](docs/i18n/README.md) or a [behavior check](docs/testing-skills.md). Look for an active PR and comment before starting. A clear reproduction is useful even when you cannot submit a fix.
+
+For a new idea, [propose the task](https://github.com/whoisclebs/skills/issues/new?template=skill.yml) with a realistic prompt, expected output and a case that should stay outside its scope. See [how proposals are reviewed](GOVERNANCE.md).
+
 ## Local setup
 
 Use Git, [Node.js 24](.nvmrc), npm and a POSIX shell (Git Bash on Windows).

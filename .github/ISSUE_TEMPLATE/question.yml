@@ -1,0 +1,22 @@
+name: Usage question
+description: Ask how to use or contribute to a skill
+labels:
+- question
+body:
+- type: markdown
+  attributes:
+    value: Remove secrets and personal data. For private security reports, follow [SECURITY.md](https://github.com/whoisclebs/skills/blob/main/SECURITY.md).
+- type: textarea
+  id: field-1
+  attributes:
+    label: Goal
+    description: What would you like to do?
+  validations:
+    required: true
+- type: textarea
+  id: field-2
+  attributes:
+    label: What you tried
+    description: Include the client and relevant instructions.
+  validations:
+    required: true

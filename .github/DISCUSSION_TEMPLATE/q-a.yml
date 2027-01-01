@@ -1,0 +1,18 @@
+body:
+- type: markdown
+  attributes:
+    value: Remove secrets and personal data. For private security reports, follow [SECURITY.md](https://github.com/whoisclebs/skills/blob/main/SECURITY.md).
+- type: textarea
+  id: field-1
+  attributes:
+    label: Question
+    description: What are you trying to do?
+  validations:
+    required: true
+- type: textarea
+  id: field-2
+  attributes:
+    label: Context
+    description: Describe the skill, client and steps you tried.
+  validations:
+    required: true

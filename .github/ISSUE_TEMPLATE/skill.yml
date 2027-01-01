@@ -1,0 +1,43 @@
+name: Suggest a skill
+description: Describe a repeated task and where it should stop
+labels:
+- enhancement
+body:
+- type: markdown
+  attributes:
+    value: Remove secrets and personal data. For private security reports, follow [SECURITY.md](https://github.com/whoisclebs/skills/blob/main/SECURITY.md).
+- type: textarea
+  id: field-1
+  attributes:
+    label: Task
+    description: What task do you repeat and how do you handle it today?
+  validations:
+    required: true
+- type: textarea
+  id: field-2
+  attributes:
+    label: Example request
+    description: Use a realistic, synthetic prompt.
+  validations:
+    required: true
+- type: textarea
+  id: field-3
+  attributes:
+    label: Expected result
+    description: Describe the output and how you would judge it.
+  validations:
+    required: true
+- type: textarea
+  id: field-4
+  attributes:
+    label: Out of scope
+    description: Give a similar request that should not trigger the skill.
+  validations:
+    required: true
+- type: textarea
+  id: field-5
+  attributes:
+    label: Access
+    description: Which files, tools or external services would be needed?
+  validations:
+    required: true

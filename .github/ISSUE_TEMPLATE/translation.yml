@@ -1,0 +1,29 @@
+name: Translation
+description: Improve a localized README or website entry
+labels:
+- documentation
+body:
+- type: markdown
+  attributes:
+    value: Remove secrets and personal data. For private security reports, follow [SECURITY.md](https://github.com/whoisclebs/skills/blob/main/SECURITY.md).
+- type: textarea
+  id: field-1
+  attributes:
+    label: Language and page
+    description: Locale, link and section.
+  validations:
+    required: true
+- type: textarea
+  id: field-2
+  attributes:
+    label: Original and suggested wording
+    description: Give the original phrase and describe what could be clearer.
+  validations:
+    required: true
+- type: textarea
+  id: field-3
+  attributes:
+    label: Review
+    description: Can you help review the updated text?
+  validations:
+    required: false
