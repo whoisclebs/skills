@@ -1,6 +1,6 @@
 /**
  * Builds skills.whoisclebs.com into `site/dist`: the list and one page per skill, in two languages, a 404 page, the
- * sitemap and the headers.
+ * sitemap, the headers and the index that agents read to find the skills.
  * The header, menu and footer are not here: whoisclebs.com publishes them and `worker.js` adds them to each page.
  * The skills are read from `plugins/`, so a new SKILL.md shows up without touching the site. `site/texts.json` can
  * give a skill a shorter text, a Portuguese one, the problem it solves and examples; without it, the pages use the
@@ -9,9 +9,10 @@
  * Usage: node site/build.js [output folder]
  */
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import { parse as parseYaml } from 'yaml';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -26,16 +27,31 @@ const MARKETPLACE = 'whoisclebs-skills';
 /** Below this many skills, a search box is only in the way. */
 const SEARCH_FROM = 4;
 
+/** Where agents look for the skills of a domain: https://github.com/cloudflare/agent-skills-discovery-rfc (draft 0.2.0). */
+const DISCOVERY = '/.well-known/agent-skills';
+
+/** The files of a skill, sorted by path. A link could lead out of the folder, so it is refused. */
+function filesOf(directory) {
+  return readdirSync(directory, { recursive: true, withFileTypes: true }).filter((entry) => !entry.isDirectory()).map((entry) => {
+    const file = join(entry.parentPath, entry.name);
+    if (!entry.isFile()) throw new Error(`${file} is not a regular file`);
+    return { path: relative(directory, file).split(sep).join('/'), content: readFileSync(file), executable: (statSync(file).mode & 0o100) !== 0 };
+  }).sort((a, b) => (a.path < b.path ? -1 : 1));
+}
+
 /** Every skill in a `plugins` folder, sorted by plugin and name. `scripts/catalog.js` validates these files. */
 export function findSkills(plugins, texts = {}) {
   return readdirSync(plugins).sort().flatMap((plugin) =>
     readdirSync(join(plugins, plugin, 'skills')).sort().map((folder) => {
-      const source = readFileSync(join(plugins, plugin, 'skills', folder, 'SKILL.md'), 'utf8').replaceAll('\r\n', '\n');
+      const directory = join(plugins, plugin, 'skills', folder);
+      const source = readFileSync(join(directory, 'SKILL.md'), 'utf8').replaceAll('\r\n', '\n');
       const { name, description } = parseYaml(/^---\n([\s\S]*?)\n---\n/.exec(source)[1]);
       const original = { description, original: true };
       return {
         name,
         plugin,
+        description,
+        files: filesOf(directory),
         url: `https://github.com/${REPOSITORY}/blob/main/plugins/${plugin}/skills/${folder}/SKILL.md`,
         pt: texts[name]?.pt ?? original,
         en: texts[name]?.en ?? original,
@@ -352,7 +368,34 @@ function headers() {
 
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
+
+${DISCOVERY}/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600
 `;
+}
+
+/** A `.tar.gz` of the files, at its root. No dates or owners, so the same files always give the same archive. */
+export function pack(files) {
+  const blocks = files.flatMap(({ path, content, executable }) => {
+    const header = Buffer.alloc(512);
+    // ustar holds 100 bytes of name and, for longer paths, 155 more of folder.
+    const cut = Buffer.byteLength(path) > 100 ? path.indexOf('/', path.length - 101) : -1;
+    const [folder, name] = cut < 0 ? ['', path] : [path.slice(0, cut), path.slice(cut + 1)];
+    if (Buffer.byteLength(name) > 100 || Buffer.byteLength(folder) > 155) throw new Error(`${path} is too long for the archive`);
+    const octal = (value, length) => `${value.toString(8).padStart(length - 1, '0')}\0`;
+    for (const [offset, text] of [[0, name], [100, octal(executable ? 0o755 : 0o644, 8)], [108, octal(0, 8)], [116, octal(0, 8)], [124, octal(content.length, 12)], [136, octal(0, 12)], [148, ' '.repeat(8)], [156, '0'], [257, 'ustar\x0000'], [345, folder]]) header.write(text, offset);
+    header.write(`${octal(header.reduce((sum, byte) => sum + byte, 0), 7)} `, 148);
+    return [header, content, Buffer.alloc((512 - (content.length % 512)) % 512)];
+  });
+  return gzipSync(Buffer.concat([...blocks, Buffer.alloc(1024)]), { level: 9 });
+}
+
+/** What an agent downloads: SKILL.md when it is the only file, or an archive of the whole folder. */
+export function artifact({ name, files }) {
+  return files.length === 1
+    ? { type: 'skill-md', url: `${DISCOVERY}/${name}/SKILL.md`, content: files[0].content }
+    : { type: 'archive', url: `${DISCOVERY}/${name}.tar.gz`, content: pack(files) };
 }
 
 export function build(out = join(here, 'dist'), skills = findSkills(join(here, '../plugins'), JSON.parse(read('texts.json')))) {
@@ -372,6 +415,13 @@ export function build(out = join(here, 'dist'), skills = findSkills(join(here, '
   write(jsFile, script);
   write('index.html', home('pt', skills));
   write('en/index.html', home('en', skills));
+  // Name, when to use it, where to download it and the hash that proves the download is intact.
+  const index = skills.map((skill) => {
+    const { type, url, content } = artifact(skill);
+    write(url, content);
+    return { name: skill.name, type, description: skill.description, url, digest: `sha256:${createHash('sha256').update(content).digest('hex')}` };
+  });
+  write(`${DISCOVERY}/index.json`, `${JSON.stringify({ $schema: 'https://schemas.agentskills.io/discovery/0.2.0/schema.json', skills: index }, null, 2)}\n`);
   for (const skill of skills) {
     write(`${skill.name}/index.html`, skillPage('pt', skill));
     write(`en/${skill.name}/index.html`, skillPage('en', skill));
