@@ -68,7 +68,7 @@ test('commit-msg and pre-push reject invalid commits even below a valid tip', t 
   git('push', remote, ':good');
 });
 
-test('validate diverged history and merge commits', t => {
+test('skip merges but validate commits on merged branches', t => {
   const { work, remote, git, reject } = repository(t);
   git('commit', '--allow-empty', '-m', 'chore: start');
   git('switch', '-c', 'topic');
@@ -77,8 +77,12 @@ test('validate diverged history and merge commits', t => {
   git('commit', '--allow-empty', '-m', 'fix: main');
   git('push', remote, 'main');
   cli(work, true, 'range', 'main', 'topic');
-  git('merge', '--no-verify', '--no-ff', '-m', 'Merge topic', 'topic');
-  reject('push', remote, 'main');
-  git('commit', '--amend', '-m', 'chore: merge topic', '--allow-empty');
+  git('merge', '--no-verify', '--no-ff', '-m', 'Merge pull request #10 from user/topic', 'topic');
   git('push', remote, 'main');
+
+  git('switch', '-c', 'invalid');
+  git('commit', '--allow-empty', '--no-verify', '-m', 'Merge pull request #11 from user/topic');
+  git('switch', 'main');
+  git('merge', '--no-verify', '--no-ff', '-m', 'chore: merge invalid branch', 'invalid');
+  reject('push', remote, 'main');
 });
