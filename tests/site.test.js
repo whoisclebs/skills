@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, test } from 'node:test';
 import { build, findSkills, ORIGIN, routes } from '../site/build.js';
+import worker, { compose } from '../site/worker.js';
 
 const root = resolve(import.meta.dirname, '..');
 const temp = mkdtempSync(join(tmpdir(), 'skills-site-'));
@@ -66,17 +67,84 @@ test('the pages declare their language, canonical address and translation', () =
   for (const html of Object.values(pages)) assert.equal(html.match(/hreflang="(pt-BR|en|x-default)" href="https/g).length, 3);
 });
 
-test('the logo reads whoisclebs / skills and leads to the start of this site', () => {
-  assert.ok(pages.pt.includes('<a class="brand" href="/" aria-label="whoisclebs / skills">'));
-  assert.ok(pages.en.includes('<a class="brand" href="/en/" aria-label="whoisclebs / skills">'));
+const shell = {
+  css: '/shell/shell.a1.css',
+  js: '/shell/shell.b2.js',
+  top: '<!--[--><a href="/">whoisclebs / skills</a><a href="{pt-BR}">PT</a><a href="{en}">EN</a>$&<!--]-->',
+  bottom: '<!--[--><footer>$1</footer><!--]-->',
+};
+
+/** Stands in for Cloudflare: the built files on one side, whoisclebs.com on the other. */
+function cloudflare(answer = (path) => (path.endsWith('.json') ? Response.json(shell) : new Response('body{}'))) {
+  const asked = [];
+  return {
+    asked,
+    SHELL: {
+      fetch: async (url) => {
+        asked.push(url);
+        return answer(new URL(url).pathname);
+      },
+    },
+    ASSETS: {
+      fetch: async (request) => {
+        if (request.headers.has('if-none-match')) return new Response(null, { status: 304 });
+        const { pathname } = new URL(request.url);
+        const file = join(out, pathname.endsWith('/') ? `${pathname}index.html` : pathname);
+        const found = existsSync(file);
+        const type = !found || file.endsWith('.html') ? 'text/html; charset=utf-8' : 'text/plain';
+        return new Response(readFileSync(found ? file : join(out, '404.html')), { status: found ? 200 : 404, headers: { 'content-type': type, etag: '"file"', 'x-frame-options': 'DENY' } });
+      },
+    },
+  };
+}
+const visit = (env, path, init) => worker.fetch(new Request(`${ORIGIN}${path}`, init), env);
+
+test('every page has the slots that the header and footer of whoisclebs.com go into', () => {
+  for (const page of globSync('**/*.html', { cwd: out })) {
+    const html = compose(read(page), shell);
+    assert.ok(!html.includes('<!--shell-->') && !html.includes('class="links"'), page);
+    assert.equal(html.match(/<main id="conteudo"/g).length, 1, 'the skip link of the shell leads here');
+    assert.ok(html.includes('<link rel="stylesheet" href="/shell/shell.a1.css">\n<script src="/shell/shell.b2.js" defer></script>\n</head>'));
+    assert.ok(html.includes('$&<!--]--></div>') && html.includes('<div data-shell="bottom"><!--[--><footer>$1</footer><!--]--></div>'), 'the HTML goes in as it came');
+  }
 });
 
-test('GitHub is an icon next to the contact button, and a link in the menu for small screens', () => {
-  for (const html of Object.values(pages)) {
-    assert.match(html, /<a class="round top__github" href="https:\/\/github\.com\/whoisclebs[^"]*" aria-label="GitHub"[^>]*>.*<\/a>\n<a class="button button--ink top__contact"/);
-    assert.match(html, /<a class="menu__link" href="https:\/\/github\.com\/whoisclebs[^"]*"><svg.*<\/svg>GitHub<\/a>/);
-    assert.ok(!html.includes('>Git</a>'));
+test('the Worker adds the shell in the language of the page, and the switch stays on the skill', async () => {
+  for (const [path, file] of [['/draft-commit/', 'pt-BR'], ['/en/draft-commit/', 'en']]) {
+    const env = cloudflare();
+    const response = await visit(env, path, { headers: { 'if-none-match': '"file"' } });
+    const html = await response.text();
+    assert.equal(response.status, 200, 'a page saved by the browser may have an old header: it is always sent again');
+    assert.deepEqual(env.asked, [`https://whoisclebs.com/shell/${file}.json`]);
+    assert.ok(html.includes('<a href="/draft-commit/">PT</a><a href="/en/draft-commit/">EN</a>'));
+    assert.equal(response.headers.get('etag'), null);
+    assert.equal(response.headers.get('x-frame-options'), 'DENY', 'the headers of the file are kept');
   }
+});
+
+test('the Worker serves the files of the shell and leaves other files alone', async () => {
+  const env = cloudflare();
+  assert.equal(await (await visit(env, '/shell/shell.a1.css')).text(), 'body{}');
+  assert.ok((await (await visit(env, '/robots.txt')).text()).startsWith('User-agent'));
+  assert.deepEqual(env.asked, ['https://whoisclebs.com/shell/shell.a1.css']);
+});
+
+test('a missing page is still a 404, with the shell', async () => {
+  const response = await visit(cloudflare(), '/nothing/');
+  assert.equal(response.status, 404);
+  assert.ok((await response.text()).includes('whoisclebs / skills</a><a href="/">PT</a>'));
+});
+
+test('without whoisclebs.com the pages still open, with plain links', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const failures = [() => new Response('', { status: 503 }), () => { throw new Error('offline'); }, () => Response.json({ css: '/x.css' }), () => new Response('<html>')];
+  for (const failure of failures) {
+    const response = await visit(cloudflare(failure), '/draft-commit/');
+    const html = await response.text();
+    assert.equal(response.status, 200);
+    assert.ok(html.includes('<h1 class="dot">draft-commit</h1>') && html.includes('<a href="/">whoisclebs / skills</a><a href="/en/draft-commit/"'));
+  }
+  assert.equal(console.error.mock.callCount(), failures.length);
 });
 
 test('the site answers /favicon.ico, which browsers ask for on their own', () => {
@@ -91,7 +159,7 @@ test('each skill has its own page, with the problem, examples and how to install
       const url = `${ORIGIN}/${prefix}${name}/`;
       assert.ok(html.includes(`<html lang="${lang}">`) && html.includes(`rel="canonical" href="${url}"`));
       assert.ok(html.includes(`<h1 class="dot">${name}</h1>`));
-      assert.ok(html.includes(`<li><a href="/${other}${name}/" hreflang=`), 'the language switch stays on the skill');
+      assert.ok(html.includes(`data-pt="/${name}/" data-en="/en/${name}/"`) && html.includes(`<a href="/${other}${name}/" hreflang=`), 'the language switch stays on the skill');
       assert.ok(home.includes(`href="/${prefix}${name}/"`), 'the list links to the page');
       assert.ok(sitemap.includes(`<loc>${url}</loc>`));
       const [code, trail] = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/.exec(html)[1]);
@@ -106,7 +174,7 @@ test('each skill has its own page, with the problem, examples and how to install
 
 test('a skill cannot take an address the site already uses', () => {
   const [skill] = findSkills(join(root, 'plugins'));
-  for (const skills of [[{ ...skill, name: 'en' }], [{ ...skill, name: 'art' }], [skill, skill]]) {
+  for (const skills of [[{ ...skill, name: 'en' }], [{ ...skill, name: 'art' }], [{ ...skill, name: 'shell' }], [skill, skill]]) {
     assert.throws(() => build(join(temp, 'clash'), skills), /already in use/);
   }
 });

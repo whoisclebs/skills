@@ -1,34 +1,5 @@
 // Everything here is an extra: without JavaScript the page lists every skill with all its commands.
-const root = document.documentElement;
 const all = (selector, from = document) => [...from.querySelectorAll(selector)];
-
-// Theme
-const toggle = document.querySelector('[data-theme-toggle]');
-function paint() {
-  const dark = root.dataset.theme === 'dark';
-  toggle.setAttribute('aria-pressed', String(dark));
-  document.querySelector('meta[name="theme-color"]').content = dark ? '#191824' : '#fff9ed';
-}
-toggle.addEventListener('click', () => {
-  const dark = root.dataset.theme !== 'dark';
-  if (dark) root.dataset.theme = 'dark';
-  else delete root.dataset.theme;
-  paint();
-  try {
-    localStorage.setItem('whoisclebs.theme', dark ? 'dark' : 'light');
-  } catch {
-    // Without storage the choice lasts until the next page load.
-  }
-});
-paint();
-
-// Menu: the browser traps the focus, closes on Esc and gives the focus back.
-const menu = document.getElementById('menu');
-document.querySelector('[data-menu-open]').addEventListener('click', () => menu.showModal());
-document.querySelector('[data-menu-close]').addEventListener('click', () => menu.close());
-menu.addEventListener('click', (event) => {
-  if (event.target === menu || event.target.closest('a')) menu.close();
-});
 
 const field = document.querySelector('.search input');
 if (field) {
