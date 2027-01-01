@@ -1,13 +1,20 @@
 {
-  // skills.whoisclebs.com: static files only, no Worker code.
+  // skills.whoisclebs.com: static pages, with the header and footer of whoisclebs.com added by `worker.js`.
   "name": "whoisclebs-skills",
+  "main": "./worker.js",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     "html_handling": "force-trailing-slash",
-    "not_found_handling": "404-page"
+    "not_found_handling": "404-page",
+    // Only pages go through the Worker.
+    "run_worker_first": ["/*", "!/assets/*", "!/fonts/*", "!/art/*", "!/brand/*"]
   },
+  // The Worker of whoisclebs.com, which publishes the shell. See `worker.js`.
+  "services": [{ "binding": "SHELL", "service": "whoisclebs" }],
   "workers_dev": false,
   "preview_urls": false,
-  "routes": [{ "pattern": "skills.whoisclebs.com", "custom_domain": true }]
+  "routes": [{ "pattern": "skills.whoisclebs.com", "custom_domain": true }],
+  "observability": { "enabled": true }
 }
