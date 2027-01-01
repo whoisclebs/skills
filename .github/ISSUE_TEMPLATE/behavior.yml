@@ -1,0 +1,36 @@
+name: Skill behavior
+description: Report a missed trigger or an unexpected result
+labels:
+- bug
+body:
+- type: markdown
+  attributes:
+    value: Remove secrets and personal data. For private security reports, follow [SECURITY.md](https://github.com/whoisclebs/skills/blob/main/SECURITY.md).
+- type: textarea
+  id: field-1
+  attributes:
+    label: Skill and environment
+    description: Skill name, release, client and model.
+  validations:
+    required: true
+- type: textarea
+  id: field-2
+  attributes:
+    label: Reproduction
+    description: Provide a minimal synthetic input and prompt.
+  validations:
+    required: true
+- type: textarea
+  id: field-3
+  attributes:
+    label: Expected behavior
+    description: What should the agent do or avoid?
+  validations:
+    required: true
+- type: textarea
+  id: field-4
+  attributes:
+    label: Observed behavior
+    description: Include only non-sensitive excerpts.
+  validations:
+    required: true

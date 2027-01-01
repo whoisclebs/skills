@@ -1,0 +1,29 @@
+name: Installation problem
+description: Report a discovery or setup failure
+labels:
+- bug
+body:
+- type: markdown
+  attributes:
+    value: Remove secrets and personal data. For private security reports, follow [SECURITY.md](https://github.com/whoisclebs/skills/blob/main/SECURITY.md).
+- type: textarea
+  id: field-1
+  attributes:
+    label: Environment
+    description: OS, client version and installation method.
+  validations:
+    required: true
+- type: textarea
+  id: field-2
+  attributes:
+    label: Steps
+    description: Commands used and expected result.
+  validations:
+    required: true
+- type: textarea
+  id: field-3
+  attributes:
+    label: Observed error
+    description: Redact local paths, tokens and personal information.
+  validations:
+    required: true

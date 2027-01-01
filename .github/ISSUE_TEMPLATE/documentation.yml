@@ -1,0 +1,29 @@
+name: Documentation
+description: Clarify instructions, examples or contribution guides
+labels:
+- documentation
+body:
+- type: markdown
+  attributes:
+    value: Remove secrets and personal data. For private security reports, follow [SECURITY.md](https://github.com/whoisclebs/skills/blob/main/SECURITY.md).
+- type: textarea
+  id: field-1
+  attributes:
+    label: Location
+    description: Link to the current section.
+  validations:
+    required: true
+- type: textarea
+  id: field-2
+  attributes:
+    label: Problem
+    description: Which step was ambiguous or missing?
+  validations:
+    required: true
+- type: textarea
+  id: field-3
+  attributes:
+    label: Suggestion
+    description: Offer replacement wording or a verified example.
+  validations:
+    required: false

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Private security reports
+    url: https://github.com/whoisclebs/skills/blob/main/SECURITY.md
+    about: Follow the private reporting instructions before sharing any details.
+  - name: Skill catalog
+    url: https://skills.whoisclebs.com/en/
+    about: Check current skills and installation options.
