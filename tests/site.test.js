@@ -65,3 +65,15 @@ test('the logo reads whoisclebs / skills and leads to the start of this site', (
   assert.ok(pages.pt.includes('<a class="brand" href="/" aria-label="whoisclebs / skills">'));
   assert.ok(pages.en.includes('<a class="brand" href="/en/" aria-label="whoisclebs / skills">'));
 });
+
+test('GitHub is an icon next to the contact button, and a link in the menu for small screens', () => {
+  for (const html of Object.values(pages)) {
+    assert.match(html, /<a class="round top__github" href="https:\/\/github\.com\/whoisclebs[^"]*" aria-label="GitHub"[^>]*>.*<\/a>\n<a class="button button--ink top__contact"/);
+    assert.match(html, /<a class="menu__link" href="https:\/\/github\.com\/whoisclebs[^"]*"><svg.*<\/svg>GitHub<\/a>/);
+    assert.ok(!html.includes('>Git</a>'));
+  }
+});
+
+test('the site answers /favicon.ico, which browsers ask for on their own', () => {
+  assert.deepEqual([...readFileSync(join(out, 'favicon.ico')).subarray(0, 4)], [0, 0, 1, 0]);
+});
