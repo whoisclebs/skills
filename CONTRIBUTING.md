@@ -65,7 +65,7 @@ feat(git)!: rename the commit drafting skill
 
 Allowed types are `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style` and `test`. A lowercase scope and `!` are optional. Keep the subject within 100 characters, without a final period. Explain breaking changes and migration steps in a `BREAKING CHANGE:` footer.
 
-The `commit-msg` hook checks the subject. The `pre-push` hook checks every outgoing commit, including the history of new branches. Rebase your branch on the latest main before merging. Check the range locally with the following commands.
+The `commit-msg` hook checks the subject. The `pre-push` hook and CI skip merge commits when checking ranges. They still validate ordinary commits on merged branches, including the history of new branches. Rebase your branch on the latest main before merging. Check the range locally with the following commands.
 
 ```sh
 git fetch origin main

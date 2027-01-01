@@ -32,7 +32,7 @@ async function checkRange(base, head) {
   const tip = resolve(head);
   const range = zero.test(base) ? tip : `${resolve(base)}..${tip}`;
   // %s folds later lines into the subject. Read the first line of %B instead.
-  const fields = git('log', '-z', '--no-show-signature', '--format=%H%x00%B', range, '--').split('\0');
+  const fields = git('log', '--no-merges', '-z', '--no-show-signature', '--format=%H%x00%B', range, '--').split('\0');
   for (let i = 0; i + 1 < fields.length; i += 2) {
     await checkTitle(subject(fields[i + 1]), `commit ${fields[i].slice(0, 12)}`);
   }
