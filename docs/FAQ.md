@@ -14,7 +14,7 @@ Yes. Supply the patch explicitly and ask for a message based on that patch. Remo
 
 ### Can an agent change files?
 
-The current skill instructs the agent to leave files and Git state alone. The agent host controls actual permissions. Review the [skill source](../plugins/git-workflow/skills/draft-commit/SKILL.md) and your client settings.
+It depends on the skill. [draft-commit](../plugins/git-workflow/skills/draft-commit/SKILL.md) instructs the agent to leave files and Git state alone. [boring-code](../plugins/boring-code/skills/boring-code/SKILL.md) and its stages are for writing code, so the agent edits files when you ask for a change. The bundled scan only reads. The agent host controls actual permissions, so review your client settings.
 
 ### Why is a README available in my language but the website is not?
 

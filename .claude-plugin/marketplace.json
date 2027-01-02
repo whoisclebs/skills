@@ -8,9 +8,14 @@
   },
   "plugins": [
     {
+      "name": "boring-code",
+      "source": "./plugins/boring-code",
+      "description": "Make a coding agent plan and test before it writes code."
+    },
+    {
       "name": "git-workflow",
       "source": "./plugins/git-workflow",
-      "description": "Draft Conventional Commit messages from staged Git changes."
+      "description": "Write the commit message for what you have staged."
     }
   ]
 }

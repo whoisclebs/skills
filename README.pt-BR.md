@@ -21,6 +21,15 @@
   <a href="https://skills.whoisclebs.com/">Catálogo</a> · <a href="#instalação">Instalação</a> · <a href="#como-contribuir">Como contribuir</a>
 </p>
 
+## Skills
+
+| Skill | Use quando quiser |
+| --- | --- |
+| [boring-code](https://skills.whoisclebs.com/boring-code/) | Fazer o agente planejar e testar antes de escrever código. Você também pode chamar [cada etapa](plugins/boring-code/README.md#commands) sozinha. |
+| [draft-commit](https://skills.whoisclebs.com/draft-commit/) | Receber a mensagem de commit do que está em stage. |
+
+Você instala só a `boring-code`. Os comandos dela vêm junto: `npx skills add whoisclebs/skills/plugins/boring-code --skill "*"`.
+
 ## Experimente a draft-commit
 
 Você corrigiu uma falha no envio de notificações e também atualizou o README. Com as duas alterações em stage, peça ao agente:
