@@ -1,6 +1,6 @@
 {
   "name": "boring-code",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Make a coding agent plan and test before it writes code.",
   "author": {
     "name": "whoisclebs",
