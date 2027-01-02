@@ -1,12 +1,20 @@
 {
   "draft-commit": {
     "pt": {
-      "description": "Escreve uma mensagem de commit a partir das mudanças em stage.",
-      "details": "O agente lê o diff preparado, sugere uma mensagem no padrão Conventional Commits e avisa quando vale dividir a alteração em mais de um commit. Os arquivos e o histórico ficam intactos.",
+      "description": "Escreve a mensagem de commit do que está em stage.",
       "problem": [
-        "“ajustes”, “wip”, “corrige bug”. A mensagem de commit costuma ser escrita com pressa, no fim do trabalho, e meses depois ela não explica o que mudou.",
-        "Pedir para o agente resolver também tem risco: sem regra, ele pode colocar arquivos em stage, fazer o commit sozinho ou inventar um motivo que não está no código.",
-        "A draft-commit limita a tarefa. O agente só lê o que você já colocou em stage e devolve um texto para você copiar. Se encontrar uma credencial no diff, ele avisa qual é o arquivo e para."
+        "“ajustes”, “wip”, “corrige bug”. Três meses depois, ninguém sabe o que mudou naquele commit.",
+        "Se você pede ao agente sem dar limite, ele pode colocar arquivos em stage, fazer o commit sozinho ou inventar um motivo que não está no código.",
+        "A draft-commit só lê o que você já colocou em stage e devolve o texto. Quem faz o commit é você. Se ela encontrar uma senha no diff, avisa em qual arquivo e para."
+      ],
+      "use": [
+        "Escrever a mensagem depois do git add.",
+        "Saber se as mudanças cabem em um commit só.",
+        "Avisar que uma mudança quebra quem já usa o código."
+      ],
+      "avoid": [
+        "Fazer o commit ou o push. Ela só escreve o texto.",
+        "Mudanças que ainda não estão em stage. Nesse caso ela avisa e para."
       ],
       "examples": [
         {
@@ -14,24 +22,32 @@
           "ask": "Escreva a mensagem de commit do que está em stage.",
           "input": "diff --git a/src/retry.js b/src/retry.js\n@@ -12,5 +12,3 @@ export async function finish(job) {\n   await save(job);\n-  for (const attempt of job.attempts) {\n-    if (attempt.failed) await notify(job);\n-  }\n+  if (job.failed) await notify(job);\n }",
           "output": "fix(retry): send one notification per failed job",
-          "note": "O tipo é fix porque o comportamento estava errado. O escopo retry diz onde."
+          "note": "É fix porque o comportamento estava errado. O retry entre parênteses diz em que parte do código."
         },
         {
           "title": "Duas mudanças misturadas",
           "ask": "Dá para fazer um commit só?",
           "input": "src/retry.js    | 4 +---\nCONTRIBUTING.md | 6 ++++++",
           "output": "1. src/retry.js\n   fix(retry): send one notification per failed job\n\n2. CONTRIBUTING.md\n   docs: explain how to enable Git hooks",
-          "note": "Uma correção e uma mudança de documentação não têm relação, então ele sugere dois commits. Quem separa os arquivos é você."
+          "note": "A correção e o guia não têm relação. Separados, dá para desfazer um sem perder o outro."
         }
       ]
     },
     "en": {
-      "description": "Drafts a commit message from your staged changes.",
-      "details": "The agent reads the staged diff, drafts a message in the Conventional Commits format and suggests when to split the changes across multiple commits. Your files and Git history stay untouched.",
+      "description": "Writes the commit message for what you have staged.",
       "problem": [
-        "“changes”, “wip”, “fix bug”. Commit messages tend to be written in a hurry, at the end of the work, and months later they don't explain what changed.",
-        "Handing it to the agent has its own risk: with no rules, it may stage files, commit on its own or make up a reason that isn't in the code.",
-        "draft-commit narrows the task. The agent only reads what you have already staged and returns text for you to copy. If it finds a credential in the diff, it names the file and stops."
+        "“changes”, “wip”, “fix bug”. Three months later, nobody knows what that commit changed.",
+        "If you ask the agent without setting limits, it may stage files, commit on its own or make up a reason that is not in the code.",
+        "draft-commit only reads what you have already staged and gives you the text. You make the commit. If it finds a password in the diff, it tells you which file and stops."
+      ],
+      "use": [
+        "Write the message after git add.",
+        "Find out whether the changes fit in a single commit.",
+        "Warn that a change breaks code already using it."
+      ],
+      "avoid": [
+        "Commit or push. It only writes the text.",
+        "Describe changes that are not staged yet. It says so and stops."
       ],
       "examples": [
         {
@@ -39,16 +55,150 @@
           "ask": "Write the commit message for what is staged.",
           "input": "diff --git a/src/retry.js b/src/retry.js\n@@ -12,5 +12,3 @@ export async function finish(job) {\n   await save(job);\n-  for (const attempt of job.attempts) {\n-    if (attempt.failed) await notify(job);\n-  }\n+  if (job.failed) await notify(job);\n }",
           "output": "fix(retry): send one notification per failed job",
-          "note": "The type is fix because the behavior was wrong. The retry scope says where."
+          "note": "It is a fix because the behavior was wrong. The retry in parentheses says which part of the code."
         },
         {
           "title": "Two unrelated changes",
           "ask": "Can this be a single commit?",
           "input": "src/retry.js    | 4 +---\nCONTRIBUTING.md | 6 ++++++",
           "output": "1. src/retry.js\n   fix(retry): send one notification per failed job\n\n2. CONTRIBUTING.md\n   docs: explain how to enable Git hooks",
-          "note": "A fix and a documentation change are unrelated, so it suggests two commits. You are the one who splits the files."
+          "note": "The fix and the guide are unrelated. Kept apart, you can undo one without losing the other."
         }
       ]
+    }
+  },
+  "boring-code": {
+    "pt": {
+      "description": "Faz o agente planejar e testar antes de escrever código.",
+      "command": "Faz a tarefa inteira e escolhe quais etapas abaixo ela precisa.",
+      "problem": [
+        "Você pede um webhook de pagamento e o agente entrega um que funciona. Só que ele abre uma transação no banco e espera o e-mail sair para fechar. Se o e-mail demora, o banco espera junto. E nenhum teste fica no projeto.",
+        "Com a boring-code, antes de escrever o código ele precisa responder o que acontece se o aviso chegar duas vezes, ou se o e-mail falhar. Depois escreve o teste, vê falhar e só então faz passar.",
+        "Isso leva mais tempo: perto do dobro, nas tarefas que testei."
+      ],
+      "use": [
+        "Criar uma funcionalidade ou uma integração.",
+        "Mudar uma tabela ou uma API que já está no ar.",
+        "Arrumar código antigo que não tem teste.",
+        "Corrigir um bug que ninguém sabe explicar."
+      ],
+      "avoid": [
+        "Trocar um texto, uma cor ou uma linha.",
+        "Tirar uma dúvida sobre o código.",
+        "Escrever mensagem de commit."
+      ],
+      "examples": [
+        {
+          "title": "Um webhook de pagamento",
+          "ask": "Escreva o webhook que marca o pedido como pago e envia o recibo. O provedor pode mandar o mesmo aviso duas vezes.",
+          "output": "O webhook está pronto. Se dois avisos do mesmo pagamento chegam juntos, só um envia o recibo. Se o e-mail falha, o pedido continua pago e o próximo aviso tenta de novo.\n\nOs 6 testes em test/webhook.test.js falharam antes e passam agora. Eles usam um banco falso: o SQL ainda não rodou no PostgreSQL.",
+          "note": "Ele também diz o que não conferiu. Antes de publicar, falta rodar o SQL em um banco de verdade."
+        },
+        {
+          "title": "Um teste que falha às vezes",
+          "ask": "Este teste estoura o tempo de vez em quando no CI. Corrija.",
+          "output": "O job começava antes de ser salvo. Quando salvar demorava mais que o job, o aviso de “terminou” saía antes de alguém estar ouvindo.\n\nAgora o job só começa depois de salvo. Um teste novo salva devagar de propósito: ele travava antes da correção e passa agora.",
+          "note": "Aumentar o limite de tempo não resolveria. O aviso já tinha saído, e o teste ia esperar para sempre."
+        }
+      ]
+    },
+    "en": {
+      "description": "Makes the agent plan and test before it writes code.",
+      "command": "Does the whole task and picks which of the stages below it needs.",
+      "problem": [
+        "You ask for a payment webhook and the agent writes one that works. But it opens a database transaction and waits for the email to go out before closing it. If the email is slow, the database waits too. And no test stays in the project.",
+        "With boring-code, before writing the code it has to answer what happens if the event arrives twice, or if the email fails. Then it writes the test, sees it fail and only then makes it pass.",
+        "This takes longer: close to twice the time, in the tasks I tested."
+      ],
+      "use": [
+        "Build a feature or an integration.",
+        "Change a table or an API that is already live.",
+        "Clean up old code that has no tests.",
+        "Fix a bug that nobody can explain."
+      ],
+      "avoid": [
+        "Change a text, a color or a single line.",
+        "Answer a question about the code.",
+        "Write a commit message."
+      ],
+      "examples": [
+        {
+          "title": "A payment webhook",
+          "ask": "Write the webhook that marks the order as paid and emails the receipt. The provider can send the same event twice.",
+          "output": "The webhook is ready. If two events for the same payment arrive together, only one sends the receipt. If the email fails, the order stays paid and the next event tries again.\n\nThe 6 tests in test/webhook.test.js failed before and pass now. They use a fake database: the SQL has not run on PostgreSQL yet.",
+          "note": "It also says what it did not check. Before you ship, the SQL still has to run on a real database."
+        },
+        {
+          "title": "A test that fails sometimes",
+          "ask": "This test times out now and then in CI. Fix it.",
+          "output": "The job started before it was saved. When saving took longer than the job, the “done” event went out before anyone was listening.\n\nNow the job starts only after it is saved. A new test saves slowly on purpose: it hung before the fix and passes now.",
+          "note": "A longer time limit would not help. The event was already gone, and the test would wait forever."
+        }
+      ]
+    }
+  },
+  "boring-requirements": {
+    "pt": {
+      "description": "Lista o que precisa funcionar e o que pode dar errado, antes de começar."
+    },
+    "en": {
+      "description": "Lists what has to work and what can go wrong, before you start."
+    }
+  },
+  "boring-modeling": {
+    "pt": {
+      "description": "Desenha as tabelas e os tipos para que dado inválido nem entre."
+    },
+    "en": {
+      "description": "Designs the tables and types so that invalid data cannot get in."
+    }
+  },
+  "boring-architecture": {
+    "pt": {
+      "description": "Decide onde o código fica e se vale criar mais uma função ou camada."
+    },
+    "en": {
+      "description": "Decides where the code goes and whether one more function or layer is worth it."
+    }
+  },
+  "boring-reliability": {
+    "pt": {
+      "description": "Confere o que acontece se uma chamada repetir, demorar ou falhar no meio."
+    },
+    "en": {
+      "description": "Checks what happens if a call repeats, takes too long or fails halfway."
+    }
+  },
+  "boring-testing": {
+    "pt": {
+      "description": "Escreve testes e confirma que eles falham quando o código está errado."
+    },
+    "en": {
+      "description": "Writes tests and confirms that they fail when the code is wrong."
+    }
+  },
+  "boring-construction": {
+    "pt": {
+      "description": "Escreve o código em passos pequenos, sem engolir erro."
+    },
+    "en": {
+      "description": "Writes the code in small steps and does not swallow errors."
+    }
+  },
+  "boring-release": {
+    "pt": {
+      "description": "Planeja como publicar sem derrubar o que está no ar, e como voltar atrás."
+    },
+    "en": {
+      "description": "Plans how to ship without breaking what is live, and how to roll back."
+    }
+  },
+  "boring-debugging": {
+    "pt": {
+      "description": "Reproduz o erro e prova a causa antes de mudar o código."
+    },
+    "en": {
+      "description": "Reproduces the error and proves the cause before changing the code."
     }
   }
 }

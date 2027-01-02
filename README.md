@@ -21,6 +21,15 @@
   <a href="https://skills.whoisclebs.com/en/">Browse skills</a> · <a href="#install">Install</a> · <a href="#contribute">Contribute</a>
 </p>
 
+## Skills
+
+| Skill | Ask for it when you want to |
+| --- | --- |
+| [boring-code](https://skills.whoisclebs.com/en/boring-code/) | Have the agent plan and test before it writes code. You can also call [each stage](plugins/boring-code/README.md#commands) on its own. |
+| [draft-commit](https://skills.whoisclebs.com/en/draft-commit/) | Get the commit message for what you have staged. |
+
+You install only `boring-code`. Its commands come with it: `npx skills add whoisclebs/skills/plugins/boring-code --skill "*"`.
+
 ## Try draft-commit
 
 You fixed duplicate notifications and updated the installation guide. Both changes are staged. Ask your agent:

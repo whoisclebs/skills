@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "boring-code",
+  "version": "0.1.0",
+  "description": "Make a coding agent plan and test before it writes code.",
+  "author": {
+    "name": "whoisclebs",
+    "url": "https://github.com/whoisclebs"
+  }
+}

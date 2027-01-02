@@ -1,36 +1,39 @@
-// Everything here is an extra: without JavaScript the page lists every skill with all its commands.
+// Everything here is an extra: without JavaScript the pages show every skill and all the commands.
 const all = (selector, from = document) => [...from.querySelectorAll(selector)];
 
 const field = document.querySelector('.search input');
 if (field) {
-  // Search and topics
-  const items = all('[data-item]');
-  const topics = all('[data-topic-filter]');
   const empty = document.querySelector('.empty p');
-  let topic = '';
   const fold = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const groups = all('[data-group]').map((group) => ({
+    group,
+    items: all('[data-item]', group).map((item) => {
+      const parts = all('[data-part]', item).map((part) => ({ part, text: fold(`${part.textContent} ${part.dataset.part}`) }));
+      const own = fold([group, item].map((element) => element.querySelector('h3, h4').textContent).join(' ') + ` ${item.querySelector('p').textContent} ${item.dataset.item}`);
+      return { item, parts, own };
+    }),
+  }));
 
   function apply() {
     const words = fold(field.value).split(/\s+/).filter(Boolean);
-    let shown = 0;
-    for (const item of items) {
-      const text = fold(item.textContent);
-      item.hidden = Boolean(topic && item.dataset.topic !== topic) || !words.every((word) => text.includes(word));
-      if (!item.hidden) shown += 1;
+    const found = (text) => words.every((word) => text.includes(word));
+    for (const { group, items } of groups) {
+      for (const { item, parts, own } of items) {
+        // A skill found only by one of its commands says which.
+        const direct = found(own);
+        for (const { part, text } of parts) part.hidden = direct || !found(text);
+        item.hidden = !direct && parts.every(({ part }) => part.hidden);
+      }
+      group.hidden = items.every(({ item }) => item.hidden);
     }
-    empty.hidden = shown > 0;
-    for (const button of topics) button.setAttribute('aria-pressed', String(button.dataset.topicFilter === topic));
+    empty.hidden = groups.some(({ group }) => !group.hidden);
+    document.querySelector('.topics')?.toggleAttribute('hidden', words.length > 0);
   }
   field.addEventListener('input', apply);
-  for (const button of topics) {
-    button.addEventListener('click', () => {
-      topic = button.dataset.topicFilter;
-      apply();
-    });
-  }
+  // The browser may bring the search back with the page.
+  addEventListener('pageshow', apply);
   document.querySelector('[data-reset]').addEventListener('click', () => {
     field.value = '';
-    topic = '';
     apply();
     field.focus();
   });
@@ -38,16 +41,19 @@ if (field) {
 
 if (document.querySelector('[data-client]')) {
   // The client chosen in one skill is kept in the others.
+  const choose = (client) => {
+    for (const button of all('[data-client]')) button.setAttribute('aria-pressed', String(button.dataset.client === client));
+    for (const route of all('[data-route]')) route.toggleAttribute('data-on', route.dataset.route === client);
+  };
   for (const button of all('[data-client]')) {
     button.addEventListener('click', () => {
-      const top = button.getBoundingClientRect().top;
-      const { client } = button.dataset;
-      for (const other of all('[data-client]')) other.setAttribute('aria-pressed', String(other.dataset.client === client));
-      for (const route of all('[data-route]')) route.toggleAttribute('data-on', route.dataset.route === client);
-      // Open skills above may change height: keep the button under the pointer.
-      scrollBy({ top: button.getBoundingClientRect().top - top, behavior: 'instant' });
+      choose(button.dataset.client);
+      try { localStorage.setItem('skills.client', button.dataset.client); } catch { /* Storage may be blocked: the choice lasts for this page. */ }
     });
   }
+  let saved;
+  try { saved = localStorage.getItem('skills.client'); } catch { /* Same as above. */ }
+  if (all('[data-client]').some((button) => button.dataset.client === saved)) choose(saved);
 
   // Copy
   const toast = document.querySelector('.toast');
@@ -69,17 +75,4 @@ if (document.querySelector('[data-client]')) {
       }, 2200);
     });
   }
-}
-
-if (document.querySelector('.skill')) {
-  // A link such as /#draft-commit opens that skill; without one, the first is open.
-  function openFromHash() {
-    const skill = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-    if (!skill?.matches('.skill')) return false;
-    skill.open = true;
-    skill.scrollIntoView({ block: 'start' });
-    return true;
-  }
-  addEventListener('hashchange', openFromHash);
-  if (!openFromHash()) document.querySelector('.skill').open = true;
 }

@@ -1,7 +1,7 @@
 {
   "name": "git-workflow",
   "version": "0.1.0",
-  "description": "Draft Conventional Commit messages from staged Git changes.",
+  "description": "Write the commit message for what you have staged.",
   "author": {
     "name": "whoisclebs",
     "url": "https://github.com/whoisclebs"

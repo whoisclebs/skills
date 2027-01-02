@@ -13,12 +13,15 @@ const temp = mkdtempSync(join(tmpdir(), 'skills-site-'));
 after(() => rmSync(temp, { recursive: true, force: true }));
 const out = build(join(temp, 'site'));
 const read = (file, from = out) => readFileSync(join(from, file), 'utf8');
+/** The text of the commands in a page, without the tags that keep their words whole. */
+const commandsIn = (html) => [...html.matchAll(/<div class="command"><pre[^>]*><code>(.*?)<\/code>/gs)].map(([, code]) => code.replace(/<[^>]+>/g, '').replaceAll('&quot;', '"'));
 const pages = { pt: read('index.html'), en: read('en/index.html') };
-const listed = (html) => [...html.matchAll(/<details class="skill" id="([^"]+)">/g)].map(([, name]) => name);
+const listed = (html) => [...html.matchAll(/<li class="row" id="([^"]+)" data-item=/g)].map(([, name]) => name);
 const files = globSync('plugins/*/skills/*/SKILL.md', { cwd: root });
 
-test('the site lists the skills of this repository and no others', () => {
-  const names = files.map((file) => file.split(/[\\/]/).at(-2)).sort();
+test('the site lists what people install from this repository and nothing else', () => {
+  const all = files.map((file) => file.split(/[\\/]/)).map(([, plugin, , name]) => ({ plugin, name }));
+  const names = all.filter(({ plugin, name }) => name === plugin || !all.some((other) => other.plugin === plugin && other.name === plugin)).map(({ name }) => name).sort();
   assert.ok(names.length);
   for (const html of Object.values(pages)) assert.deepEqual(listed(html).sort(), names);
 });
@@ -34,21 +37,45 @@ test('a new SKILL.md appears without touching the site', () => {
   const html = read('index.html', other);
   assert.deepEqual(listed(html), ['fix-links', 'write-changelog', 'explain-query', 'review-migrations']);
   assert.ok(html.includes('Conserta links.'));
-  assert.ok(html.includes('<span class="skill__line" lang="en">Text of explain-query &amp; more.</span>'));
-  assert.ok(html.includes('claude plugin install sql@whoisclebs-skills'));
-  assert.ok(html.includes('type="search"') && html.includes('data-topic-filter="docs"'));
+  assert.ok(html.includes('<p lang="en">Text of explain-query &amp; more.</p>'));
+  assert.ok(html.includes('type="search"') && html.includes('<h3 id="topic-docs">docs</h3>'), 'a plugin with no topic of its own uses its name');
   // Without a text of its own the page still opens, with the SKILL.md description and no empty sections.
   const page = read('explain-query/index.html', other);
   assert.ok(page.includes('<p class="sheet__lead" lang="en">Text of explain-query &amp; more.</p>'));
-  assert.ok(page.includes('npx skills add whoisclebs/skills --skill explain-query'));
+  assert.ok(commandsIn(page).includes('npx skills add whoisclebs/skills --skill explain-query'));
+  assert.ok(commandsIn(page).some((command) => command.includes('claude plugin install sql@whoisclebs-skills')));
+  assert.deepEqual(listed(page), ['review-migrations'], 'the others of the topic');
   assert.ok(!page.includes('id="problem"') && !page.includes('id="examples"') && !page.includes('undefined'));
+});
+
+test('boring-code is installed once, and lists its commands in the order of the flow, each with its SKILL.md', () => {
+  const parts = ['requirements', 'modeling', 'architecture', 'reliability', 'testing', 'construction', 'release', 'debugging'].map((name) => `boring-${name}`);
+  const command = 'npx skills add whoisclebs/skills/plugins/boring-code --skill "*"';
+  for (const html of Object.values(pages)) for (const name of parts) assert.ok(html.includes(`hidden>${name}</span>`), 'the search finds the commands');
+  for (const html of [read('boring-code/index.html'), read('en/boring-code/index.html')]) {
+    assert.ok(commandsIn(html).includes(command));
+    const list = /<ul class="commands">([\s\S]*?)<\/ul>/.exec(html)[1];
+    const commands = ['boring-code', ...parts];
+    assert.deepEqual([...list.matchAll(/<strong>([^<]+)<\/strong>/g)].map(([, name]) => name), commands);
+    const links = (text) => [...text.matchAll(/href="[^"]+\/plugins\/boring-code\/skills\/([^/]+)\/SKILL\.md"/g)].map(([, name]) => name);
+    assert.deepEqual(links(list), commands);
+    assert.deepEqual(links(html), commands, 'the plugin itself has no SKILL.md');
+  }
+  const index = JSON.parse(read('.well-known/agent-skills/index.json')).skills.map(({ name }) => name);
+  for (const name of parts) {
+    assert.ok(index.includes(name), `an agent can still download ${name}`);
+    assert.ok(!existsSync(join(out, name)), `${name} has no page of its own`);
+  }
+  for (const file of ['README.md', 'README.pt-BR.md', 'plugins/boring-code/README.md', 'plugins/boring-code/skills/boring-code/SKILL.md']) {
+    assert.ok(readFileSync(join(root, file), 'utf8').includes(command), file);
+  }
 });
 
 test('the commands match the README', () => {
   const readme = readFileSync(join(root, 'README.md'), 'utf8');
   for (const route of routes({ name: 'draft-commit', plugin: 'git-workflow' })) {
     assert.ok(readme.includes(route.command));
-    for (const html of Object.values(pages)) assert.ok(html.includes(route.command));
+    for (const page of ['draft-commit', 'en/draft-commit']) assert.ok(commandsIn(read(`${page}/index.html`)).includes(route.command));
   }
 });
 
@@ -57,7 +84,12 @@ test('every local file and anchor a page points to exists', () => {
     const html = read(page);
     for (const [, target] of html.matchAll(/(?:href|src)="(\/[^"]*|#[^"]*)"/g)) {
       if (target.startsWith('#')) assert.ok(html.includes(`id="${target.slice(1)}"`), target);
-      else assert.ok(existsSync(join(out, target.endsWith('/') ? `${target}index.html` : target)), `${page} -> ${target}`);
+      else {
+        const [path, anchor] = target.split('#');
+        const file = path.endsWith('/') ? `${path}index.html` : path;
+        assert.ok(existsSync(join(out, file)), `${page} -> ${target}`);
+        if (anchor) assert.ok(read(file).includes(`id="${anchor}"`), `${page} -> ${target}`);
+      }
     }
     assert.ok(!html.includes('undefined'), page);
   }
@@ -171,7 +203,7 @@ test('each skill has its own page, with the problem, examples and how to install
     }
   }
   const html = read('draft-commit/index.html');
-  for (const id of ['problem', 'examples', 'install']) assert.ok(html.includes(`<h2 id="${id}">`), id);
+  for (const id of ['problem', 'when', 'examples', 'install']) assert.ok(html.includes(`<h2 id="${id}">`), id);
 });
 
 /** Reads the index as an agent would: resolves each address and checks the hash. */
@@ -188,7 +220,7 @@ function discover(from) {
 
 test('agents find every skill from the domain alone, with a hash that matches the file', () => {
   const skills = discover(out);
-  assert.deepEqual(skills.map((skill) => skill.name).sort(), listed(pages.pt).sort());
+  assert.deepEqual(skills.map((skill) => skill.name).sort(), files.map((file) => file.split(/[\\/]/).at(-2)).sort());
   const draft = skills.find((skill) => skill.name === 'draft-commit');
   assert.equal(draft.type, 'skill-md');
   assert.ok(readFileSync(draft.file, 'utf8').includes(`description: ${draft.description}`), 'the description is the one in SKILL.md');
